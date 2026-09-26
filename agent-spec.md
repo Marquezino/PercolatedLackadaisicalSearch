@@ -227,9 +227,13 @@ src/attract.py    subspaces, closed forms, counts, noiseless average, relaxation
 scripts/run_s1.py run_s2.py run_s3.py   one runnable script per task
 figures/tab_t1.py fig_f1.py fig_f2.py   one script per artifact
 tests/            the Section 7 checks
-pubrepo/          the published repository, cloned, read-only, used by C4 only
+verification-code/  the session-zero independent implementation and its logs. Tracked, frozen, never edited
+pubrepo/          the published repository, cloned, read-only, used by C4 only. Not tracked
 Makefile          make test; make t1 f1 f2; make all
+.gitignore        pubrepo/, out/, roadmap.md, progress.md, __pycache__/
 ```
+
+`verification-code/` is committed once, in the first commit, exactly as it stands, and is then left alone. It is the record that the numbers were reproduced from the model description by code that had never seen the published implementation; editing it later destroys that meaning. New work goes in `src/`, and S1 adapts from it by copying, not by moving.
 
 Computing and drawing are separate programs. One script per artifact. Tables generated as LaTeX and CSV, never typed. Each artifact records its provenance in a sidecar file. The ugly version first, at the smallest size. Standard `matplotlib` only.
 
