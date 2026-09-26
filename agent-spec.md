@@ -1,0 +1,264 @@
+# Spec: Long-time success probability of lackadaisical quantum-walk search under dynamic broken-link noise
+
+## 1. Objective
+
+Measure the long-time success probability of the lackadaisical quantum-walk search under dynamic broken-link noise, on finite graphs with up to 1024 vertices, to 1e-3 in Monte Carlo runs and to 1e-10 in exact channel computations, as a function of the self-loop weight, the graph, the edge-failure rate and a self-loop failure rate. Compare each measurement with a closed-form expression built from two explicit subspaces. Measure the dimension of the fixed-point space of the averaged dynamics and the noiseless time average of the success probability.
+
+## 2. What this produces, in priority order
+
+| ID | Figure or table | What it measures | Priority | From task | Fallback form |
+|---|---|---|---|---|---|
+| T1 | Table on six small graphs, plus two loop-failure rows | Subspace dimensions, fixed-point count, closed form, exact limit, their difference to 1e-10; the noiseless time average of P_t on the regular rows | P0 | S1 | Four regular rows |
+| F1 | Plateau against β = ℓN/d on two lattices with exact curves and the curve β/(1+β)² | Plateau at ten values of β, standard error over 8 runs, to 1e-3; the exact closed form at the same β | P0 | S2 | Torus only, plus a table |
+| F2 | Coherent peak and plateau against the loop-failure rate on the 16×16 torus | Both quantities at eight values of p_loop, 32 runs, to 1e-3; the exact loop-failure limit | P0 | S3 | Table of the eight points |
+
+> One claim per artifact. One panel unless panels compare the same axes across conditions. Five series at most, including the theory curve. No insets, twin axes, 3-D, animation or interactivity. Library defaults for everything visual. Units on both axes and the right scale are the only styling that matters now. About fifty lines of drawing code per artifact. A table is a fully acceptable artifact and is the better one for six numbers or fewer.
+
+Nothing outside this table gets produced. If an entry turns out to be impossible or uninformative, stop and report that. Do not substitute something else for it.
+
+## 3. Background and conventions, self-contained
+
+### The model
+
+Let G = (V, E) be a finite connected simple graph with N = |V| vertices. One vertex w is marked. The state has one real amplitude per **arc** and one per **loop**:
+
+- For every edge {u, v} there are two arcs, u→v and v→u. The arc u→v belongs to the **local space** of u (its tail).
+- For every vertex v there is one loop, the **stay component** of v, which belongs to the local space of v.
+
+The dimension is D = 2|E| + N. The local space of v has dimension d_v + 1. The word **local components of v** means its d_v arcs and its loop together.
+
+One step applies, in this order: **oracle**, then **coin**, then **shift**.
+
+- **Oracle** R: multiply every local component of w by −1.
+- **Coin** C: in the local space of each vertex v apply C_v = 2|s_v⟩⟨s_v| − I with |s_v⟩ = (1, …, 1, √ℓ_v)/√(d_v + ℓ_v), the loop last. **Coin-with-oracle** means C' = C R; it is a reflection in every local space, with the sign flipped at w.
+- **Shift** S_K for a set K ⊆ E of intact edges: for every edge in K swap the amplitudes of its two arcs; for every edge not in K leave both arcs unchanged. Loops are always unchanged. The swap of one edge's two arcs is written P_e.
+
+One step with configuration K is U_K = S_K C R. The averaged dynamics is Φ(ρ) = Σ_K π_K U_K ρ U_Kᵀ with π_K = (1−p)^|K| p^(|E|−|K|), p the probability that an edge is broken. All operators are real.
+
+**Initial state** ψ₀: at every vertex v the local vector |s_v⟩/√N, i.e. 1/√(N(d_v+ℓ_v)) on every arc and √ℓ_v/√(N(d_v+ℓ_v)) on every loop.
+
+**Success probability** at step t: P_t = sum of the squared local components of w after the shift of step t.
+
+**Loop failure** (S3 only): at every step each vertex independently has its loop absent with probability p_loop. At such a vertex the coin uses |g_v⟩ = (1, …, 1, 0)/√d_v in place of |s_v⟩; the loop amplitude is then multiplied by −1 and does not mix with the arcs. The shift is unchanged.
+
+**Oracle switch** (test C6 only): the oracle may be disabled in tests, so that R = I. No artifact uses this switch.
+
+### The subspaces
+
+- **Edge-symmetric** states: equal amplitude on the two arcs of every edge; any loop values.
+- **T₊**: edge-symmetric states whose local vector is proportional to |s_v⟩ at every unmarked v and orthogonal to |s_w⟩ at w. "Proportional" includes the zero vector, so T₊ is a subspace.
+- **T₋**: edge-symmetric states whose local vector is orthogonal to |s_v⟩ at every unmarked v and proportional to |s_w⟩ at w.
+- **rest**: the orthogonal complement of T₊ ⊕ T₋.
+- **T_free** (S1 loop-failure rows only): the vectors of T₋ whose loop components are all zero and whose local components at w are all zero.
+
+### The closed forms
+
+With Π₊, Π₋, Π_rest the orthogonal projectors and ρ₀ = ψ₀ψ₀ᵀ:
+
+P_closed = Tr(Π_w [Π₊ρ₀Π₊ + Π₋ρ₀Π₋ + Tr(Π_rest ρ₀) Π_rest/dim(rest)]), reported as three terms t1, t2, t3.
+
+Loop-failure closed form: P_loop = (d_w + 1)(1 − ‖Π_free ψ₀‖²)/(D − dim T_free).
+
+Noiseless time average: with U = U_E (all edges intact) and Q_k the projectors onto its eigenspaces (eigenvalues clustered at 1e-8), P̄₀ = Σ_k ‖Π_w Q_k ψ₀‖².
+
+### Terms
+
+| Term | Means here, and only this |
+|---|---|
+| arc | a directed edge u→v; never a loop |
+| loop, stay component | the self-loop amplitude of a vertex |
+| local components of v | the d_v arcs out of v and the loop of v |
+| plateau | the mean of P_t over the last 10% of a run |
+| coherent window | the first ⌈2 L log₂ N⌉ steps on an L×L torus; the first ⌈2 √N log₂ N⌉ steps otherwise |
+| coherent peak | the maximum over the coherent window of the run-averaged P_t |
+| exact limit | P at even and at odd steps after applying Φ^(2^16) to vec(ρ₀), both reported |
+| fixed point | a matrix X with U_K X U_Kᵀ = X for every K ⊆ E |
+| (−1)-attractor | a matrix X with U_K X U_Kᵀ = −X for every K ⊆ E |
+| β | ℓ N / d on a d-regular graph |
+
+### Conventions
+
+| Convention | Fixed as |
+|---|---|
+| Order of operators in one step | oracle, then coin, then shift |
+| Oracle | sign flip of all local components of w, loop included |
+| Broken edge | shift acts as the identity on its two arcs |
+| Loop under the shift | always identity |
+| Coin vector | (1, …, 1, √ℓ_v), loop last |
+| Amplitudes | real |
+| Arc indexing | edge e = (u, v) in the order of `networkx` `G.edges()`; arc 2e is u→v, arc 2e+1 is v→u; loop of vertex v is index 2|E| + v |
+| Vertex indexing | the order of `list(G.nodes())` |
+| Marked vertex | torus L×L: (L//2, L//2); cycle: vertex 0; hypercube: the all-zeros tuple; P4: vertex 1; two-triangles graph: vertex 6; random regular graph: vertex 0 |
+| Loop weight on regular graphs | ℓ = β d/N |
+| Loop weight on irregular graphs | ℓ_v = d_v/N |
+| Noise rate p | probability that an edge is broken; drawn as `rng.random(|E|) < p`, so p = 1 breaks every edge |
+| Random numbers | `numpy.random.default_rng(seed)`; run r of a point uses seed + r |
+| Standard error | over independent runs; for the coherent peak, the standard deviation of the peak over 300 bootstrap resamples of the runs |
+| Deferred artifacts | F3 and T4 are not built; Sections 6.6, 6.7 and their blocks in Section 10 are kept for a possible revision and are out of scope now |
+
+Inherited from `verification-code/lqw.py`, which was matched to the published code of Vieira, Maculan and Marquezino, Quantum Inf. Process. 25:183 (2026), `github.com/Marquezino/NoiseLackadaisicalQW`, to 2e-16 on identical broken-link masks. That match is the authority on any doubt.
+
+### Sources
+
+- Coined walks, Grover coin, flip-flop shift: Ambainis, Kempe, Rivosh, SODA 2005.
+- Lackadaisical walk: Wong, J. Phys. A 48, 435304 (2015); Rhodes, Wong, Quantum Inf. Process. 19, 334 (2020).
+- Broken-link noise: Vieira, Maculan, Marquezino, Quantum Inf. Process. 25:183 (2026), Sec. 3.
+- Attractors of random unitary operations: Novotný, Alber, Jex, Cent. Eur. J. Phys. 8, 1001 (2010), Theorems IV.1 and IV.3.
+- Asymptotic state as unitary part plus maximally mixed complement: Kollár, Novotný, Kiss, Jex, New J. Phys. 16, 023002 (2014), eq. (18).
+- Trapped states on general graphs: Mareš, Novotný, Štefaňák, Jex, Phys. Rev. A 105, 062417 (2022), Sec. II.
+- Interpolated walk and its +1 eigenvector: Krovi, Magniez, Ozols, Roland, Algorithmica 74, 851 (2016), Prop. 19; Høyer, Yu, Quantum Inf. Comput. 20, 1137 (2020), Lemma 9.
+
+## 4. Inputs and parameters
+
+| Parameter | Meaning | Range | Default |
+|---|---|---|---|
+| graph | cycle(n), torus2d(L), hypercube(n), path(4), two_triangles (edges (0,1),(1,2),(0,2),(3,4),(4,5),(3,5),(6,0),(6,3)), random_regular(3, 6, seed=0) (edges (0,1),(0,4),(0,5),(1,2),(1,4),(2,3),(2,5),(3,4),(3,5), connected) | per task | — |
+| β | scaled loop weight | F1: {1/8, 1/4, 1/2, 3/4, 1, 3/2, 2, 3, 4, 8}; T1 regular rows: {1/2, 1, 2}; F3 sweep: 21 log-spaced values in [1/4, 4] | 1 |
+| p | edge failure probability | Monte Carlo 0.01; exact channel 0.3 | 0.01 |
+| p_loop | loop failure probability | {0, 1e-4, 3e-4, 1e-3, 3e-3, 1e-2, 3e-2, 0.1} | 0 |
+| T | steps per run | 6000 (F1); 30000 (F2 for p_loop ≥ 1e-3); 20000 (control C7) | 6000 |
+| runs | independent runs per point | 8 (F1); 32 (F2) | 8 |
+| seed | base seed | recorded | 12345 |
+
+## 5. Tasks, in priority order
+
+| # | Task | Priority | Produces | Needs decided first | Done when |
+|---|---|---|---|---|---|
+| S1 | Adapt `verification-code/lqw.py` into `src/`; write every Section 7 check as a test; compute T1 | P0 | T1 | The published repository must be cloned into `pubrepo/` for check C4 (see Section 7) | `make test` green; `out/t1.tex` and `out/t1.csv` with all rows of Section 10 |
+| S2 | Monte Carlo collapse on the 16×16 torus and the 10-cube; exact closed form on both at the same β; draw F1 | P0 | F1 | — | `out/f1.pdf` from `data/proc/f1.csv`; every point within 3 SE of the exact value |
+| S3 | Loop-failure sweep, 32 runs; exact limit for the 16×16 torus; draw F2 | P0 | F2 | — | `out/f2.pdf`; peak and plateau from the same runs; the p_loop = 0.1 point within 3 SE of the exact limit |
+
+Every task runs the same four steps:
+
+1. State the approach before editing anything: name the files the task will touch and the order of the work. Then wait for the owner's reply.
+2. Write the Section 7 checks this task needs first, as runnable tests, and watch them fail. Then write the code that makes them pass.
+3. Finish with `make test` green and the task's artifact in `out/`.
+4. Append a block to `progress.md`, then stop. Start the next task in a new session.
+
+Work top down. Do not start S3 because S2 is blocked; report that S2 is blocked. The reference implementation already produces every artifact in raw form: adapt it, do not rewrite it, and do not change any convention in Section 3.
+
+## 6. Algorithms
+
+### 6.1 State-vector Monte Carlo (S2, S3)
+
+1. Build the arc index of Section 3. Store, per index, its vertex and its partner (a loop is its own partner).
+2. Store the coin weight vector w (1 on arcs, √ℓ_v on loops) and, per vertex, n_v = d_v + ℓ_v.
+3. Oracle: multiply the local components of w by −1.
+4. Coin: a_v = Σ_{local components of v} w ψ / n_v via `numpy.bincount(vertex, weights=w*ψ)`; set ψ ← 2 w a_{vertex} − ψ.
+5. Shift: draw intact = (`rng.random(|E|)` ≥ p); for every arc of an intact edge take the partner's value; leave the rest.
+6. Loop failure: draw present = (`rng.random(N)` ≥ p_loop); for absent loops set the weight entry to 0 and n_v to d_v in step 4 for that step only.
+7. Record P_t after every step. Check the norm every 1000 steps; abort if it deviates from 1 by more than 1e-9.
+8. Plateau: mean of P_t over the last ⌊T/10⌋ steps; standard error over runs. Coherent peak: maximum over the coherent window of the run-averaged P_t; uncertainty by 300 bootstrap resamples of the runs.
+
+### 6.2 Exact averaged channel (S1)
+
+1. Build M₀ = C R (all edges broken) by applying one step to each basis vector.
+2. Φ = M₀ ⊗ M₀ (row-major vec: vec(A ρ Bᵀ) = (A ⊗ B) vec(ρ)).
+3. For every edge e, with perm_e the permutation of the D² row indices induced by P_e: Φ ← (1 − p) Φ[perm_e, :] + p Φ. The factors commute.
+4. Exact limit: square Φ sixteen times; apply to vec(ρ₀); read P; apply Φ once more; read P again. Report both.
+5. Do not build Φ for D > 100 (D = 80 is 330 MB).
+6. Loop-failure channel (T1's loop-failure rows): E[C ⊗ C] has blocks E[C_v] ⊗ E[C_u] for u ≠ v and (1 − p_loop) C_v ⊗ C_v + p_loop C_v' ⊗ C_v' for u = v, where C_v' is the coin with the loop of v absent; build it as kron(E[C], E[C]) and then overwrite each vertex's diagonal block; then Φ = E[S ⊗ S] · E[C ⊗ C] · (R ⊗ R). Check that p_loop = 0 reproduces step 3 exactly.
+
+### 6.3 Subspaces and closed forms (S1, S2, S3)
+
+1. Edge-symmetric basis B: one column per edge (1 on both arcs), one per loop.
+2. Constraint rows at v: "orthogonal to s_v" is the row w restricted to the local components of v; "proportional to s_v" is the d_v rows w_a ψ_b − w_b ψ_a = 0 for local components b ≠ a with a fixed.
+3. T₊ = null space of (proportional at unmarked, orthogonal at w) · B; T₋ = null space of (orthogonal at unmarked, proportional at w) · B. `numpy.linalg.svd`, relative tolerance 1e-10; orthonormalise by QR.
+4. T_free: within T₋, the null space of the rows "loop components" and "local components of w".
+5. Closed forms as in Section 3. For D = 11264 (10-cube) do not form Π_rest densely: t3 = Tr(Π_rest ρ₀) · [ (d_w+1) − ‖T̂₊|_w‖² − Σ_j ‖(T₋_j)|_w‖² ] / dim(rest), with Tr(Π_rest ρ₀) = 1 − ‖Π₊ψ₀‖² − ‖Π₋ψ₀‖².
+
+### 6.4 Fixed-point count (S1, D ≤ 100)
+
+1. Generators: U_E (all intact) and U_{E∖e} for every edge e. Their products generate every U_K, because U_{E∖e} U_Eᵀ = P_e and U_∅ = C R.
+2. M₊ = Σ_i (2I − G_i − G_iᵀ) and M₋ = Σ_i (2I + G_i + G_iᵀ), G_i = U_i ⊗ U_i. Fixed points = null space of M₊; (−1)-attractors = null space of M₋.
+3. Count eigenvalues below 1e-7 with `numpy.linalg.eigvalsh`.
+4. Loop-failure rows: add the generators S_E C_v' R for every vertex v.
+
+### 6.5 Noiseless time average (S1)
+
+`numpy.linalg.eig` of U_E; cluster eigenvalues at 1e-8; orthonormalise each cluster's eigenvectors by QR; P̄₀ = Σ_k ‖Π_w Q_k ψ₀‖². D ≤ 1280.
+
+### 6.6 Optimal β (deferred; F3 not built)
+
+1. Plateau optimum: evaluate the closed form on the 16×16 torus at 61 values of β in [0.9, 1.1]; report the arg-max to 0.005. It does not depend on p.
+2. Peak optimum: for each p, sweep 21 log-spaced β in [1/4, 4], 8 runs, T = 6000; the arg-max over β of the coherent peak, refined by a three-point parabola in log β through the maximum and its neighbours; uncertainty by bootstrap over runs (300 resamples). If the arg-max is at a grid edge, report the edge and flag it.
+
+### 6.7 Relaxation time (deferred; T4 not built)
+
+1. Where D ≤ 100: eigenvalues of Φ by `numpy.linalg.eigvals`; the relaxation time is −1/ln|λ₂| with λ₂ the largest modulus strictly below 1 (exclude eigenvalues within 1e-9 of ±1).
+2. Where D > 100: fit A e^(−t/τ) + P_∞ to the run-averaged P_t over t ≥ 2 × coherent window, with P_∞ fixed at the closed form; report τ.
+3. On the 4×4 torus do both and report both.
+
+## 7. Correctness checks, mandatory
+
+Each check ships as a test in `tests/`, named `test_c<k>_...`. `make test` runs them all. No number is believed while any test is red.
+
+| # | Check | Expected | Tolerance | Blocking |
+|---|---|---|---|---|
+| C1 | U_K orthogonal for five random K on the 3×3 torus | U_KᵀU_K = I | 1e-12 | yes |
+| C2 | Exact channel unital and trace-preserving on the 4-cycle | Φ vec(I) = vec(I); vec(I)ᵀΦ = vec(I)ᵀ | 1e-12 | yes |
+| C3 | **Invariance control.** p = 1: the shift is the identity and C R ψ₀ = ψ₀ with the sign flipped at w, so P_t = 1/N for every t, in both engines | 1/N | 1e-14 | yes |
+| C4 | Match to the published code: clone `github.com/Marquezino/NoiseLackadaisicalQW` into `pubrepo/`; import `pubrepo/src/noisylack.py`; replace its `generate_adjacency` by an iterator that returns pre-drawn (L,L,L,L) boolean arrays; convert each array to this code's edge mask; 16×16 torus, ℓ = 4/N, p = 0.05, 300 steps, single run | identical P_t | 1e-12 | yes |
+| C5 | Vertex transitivity: closed form on the 3×3 torus for marked (0,0) and (1,2) | equal | 1e-12 | yes |
+| C6 | **Literature control.** Oracle switch off, ℓ = 1: fixed points 1 + |E|² + 1 and (−1)-attractors 2|E| (Mareš et al. 2022). 3×3 torus: 326, 36. Triangle plus pendant vertex (edges (0,1),(1,2),(2,0),(2,3)): 18, 8 | exact integers | — | yes |
+| C7 | Monte Carlo vs closed form, 4×4 torus, β = 1, p = 0.1, T = 20000, 8 runs | 0.283974 | within 3 SE; SE below 2e-3 | yes |
+| C8 | 4-cycle, β = 1: T₊ normalised to 1 on its eight arcs equals (1 on the eight arcs, 0.70711 on the three unmarked loops, −2.82843 on the marked loop); the +1 term equals 9/49 | as stated | 1e-10 | yes |
+| C9 | 3×3 torus, p = 0.3, initial state = the basis vector of arc index 0: after Φ^(2^16), the full state differs between consecutive steps by more than 1e-3 in Frobenius norm while the vertex distribution differs by less than 1e-10 | as stated | as stated | yes |
+| C10 | dim T₋ = |E| − d_w + 1 and dim T₊ = number of components of G − w on P4 (both markings), the 4-cycle, the 3×3 torus and the two-triangles graph | exact integers | — | yes |
+| C11 | Loop-failure channel on the 3×3 and 4×4 tori, p = 0.3, p_loop = 0.1: fixed points 1 + dim T_free² with dim T_free = 6 and 14; exact limits 5/39 and 5/66; the same limits at p_loop = 0.02 | as stated | 1e-10 | yes |
+| C12 | Loop-failure channel with p_loop = 0 equals the edge-only channel | identical matrices | 1e-14 | yes |
+
+## 8. Outputs
+
+```
+data/raw/<task>/<run-id>.npz      per-run P_t, parameters, seed
+data/proc/<artifact-id>.csv       aggregates with standard errors
+out/<artifact-id>.pdf | .tex | .csv
+out/<artifact-id>.provenance.txt  script, data file, seed, commit
+```
+
+Raw data is never edited by hand. Every processed file is regenerable from raw by one script.
+
+## 9. How the code is laid out, and how each artifact is made
+
+```
+src/lqw.py        model and both engines, adapted from verification-code/lqw.py. No plotting
+src/attract.py    subspaces, closed forms, counts, noiseless average, relaxation
+scripts/run_s1.py run_s2.py run_s3.py   one runnable script per task
+figures/tab_t1.py fig_f1.py fig_f2.py   one script per artifact
+tests/            the Section 7 checks
+pubrepo/          the published repository, cloned, read-only, used by C4 only
+Makefile          make test; make t1 f1 f2; make all
+```
+
+Computing and drawing are separate programs. One script per artifact. Tables generated as LaTeX and CSV, never typed. Each artifact records its provenance in a sidecar file. The ugly version first, at the smallest size. Standard `matplotlib` only.
+
+## 10. Figures and tables, one block each
+
+**T1** — rows: 4-cycle (w = 0) at β ∈ {1/2, 1, 2}; 3×3 torus at β ∈ {1/2, 1, 2}; 4×4 torus at β ∈ {1/2, 1, 2}; random 3-regular graph on 6 vertices at β = 1; P4 marked at vertex 1, ℓ_v = d_v/4; two-triangles graph, ℓ_v = d_v/7; loop-failure rows: 3×3 torus and 4×4 torus at β = 1, p_loop = 0.1. Columns: graph, N, |E|, d_w, β, dim T₊, dim T₋, fixed points, dim T₊² + dim T₋² + 1, P_closed, P_exact (even), |difference|, t1, t2, t3, P̄₀ (regular rows only; loop-failure rows show dim T_free and P_loop instead of dim T₊, dim T₋ and P_closed). Digits: probabilities to 6 decimals; difference in scientific notation with 1 digit. Script `figures/tab_t1.py`. Fallback: the four regular rows at β = 1.
+
+**F1** — x-axis: β, log scale, 1/8 to 8. y-axis: plateau, linear, 0 to 0.3. Series: Monte Carlo markers with error bars for the 16×16 torus and the 10-cube; the exact closed-form curve for each (61 log-spaced β); the curve β/(1+β)². Five series. Error bars: standard error over 8 runs. Measures: plateau to 1e-3; exact values to 1e-6. Priority P0, main text. Script `figures/fig_f1.py`. Fallback: torus only, plus a table.
+
+**F2** — x-axis: p_loop, log scale 1e-4 to 0.1, with the p_loop = 0 point at the left edge, labelled. y-axis: probability, linear, 0 to 0.8. Series: coherent peak (bootstrap error bars) and plateau (standard error over 32 runs); reference lines: the uniform level 1/256 and the loop-failure exact limit (d_w+1)/(D − dim T_free) for the 16×16 torus. T = 30000 for p_loop ≥ 1e-3, 6000 otherwise. Measures: both to 1e-3. Priority P0. Script `figures/fig_f2.py`. Fallback: table of the eight points.
+
+**F3 (deferred, do not build)** — rows: p ∈ {0.01, 0.1, 0.3}. Columns: exact plateau optimum β* (to 0.005, same in every row), peak optimum β_peak with bootstrap uncertainty, the coherent peak at β_peak. Digits: 3 for β, 3 for probabilities. Script `figures/tab_f3.py`. Fallback: one row.
+
+**T4 (deferred, do not build)** — rows: 4×4 torus (gap and fit), 8×8 torus (fit), 16×16 torus (fit); columns: p ∈ {0.01, 0.1, 0.3}; entries: relaxation time in steps, two significant digits, with the fit's standard error. Script `figures/tab_t4.py`. Fallback: two sizes, one p.
+
+## 11. Scale and resources
+
+Largest Monte Carlo instance: 10-cube, D = 11264, T = 6000, 80 runs for F1, about ten minutes; F2 at T = 30000 with 32 runs and eight points, about twenty minutes. Largest dense exact instance: D = 80 (330 MB). Largest eigenproblem: D = 1280 for the noiseless average, seconds. Everything runs on one machine with 16 GB.
+
+**Approval threshold**: any script expected to run longer than 30 minutes, any instance with D > 20000, or any dense matrix above 2 GB, is not launched without asking.
+
+## 12. Reproducibility
+
+Seeds recorded per run. Environment pinned in `requirements.txt` (numpy 2.β, scipy 1.17, networkx 3.6, matplotlib). `make all` regenerates every artifact from raw data.
+
+## 13. Acceptance criteria
+
+`make test` passes from a clean checkout with every Section 7 entry represented; every sweep covers its stated range; every artifact in Section 2 exists in `out/`, made by `make`; `make all` runs clean from an empty `out/`; `progress.md` has a block per finished task.
+
+## 14. Out of scope
+
+No artifact outside Section 2. No extra panel, series, lattice, or parameter value. No refactoring beyond the current task. No plotting abstraction and no restyling. No change to the model or to any convention in Section 3. No silent parameter change. No multiple marked vertices, static percolation, continuous-time walks, or other search algorithms. If something in this spec appears wrong or impossible, stop and report it. Adding an artifact requires an amendment to the roadmap's register, which is not the agent's decision to make.

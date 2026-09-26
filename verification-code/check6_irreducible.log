@@ -1,0 +1,23 @@
+=== Literature control: oracle-free, ell=1, 3x3 torus (expect fixed points 1+18^2+1=326, (-1)-attractors 36) === [0s]
+fixed points, (-1)-attractors = (326, 36)
+triangle+pendant (|E|=4): expect (18, 8) -> (18, 8)
+=== Irreducibility on the complement, larger lattices (crux check) === [1s]
+   smallest eigenvalues of L+: [-0.         2.3634506  2.7203331  2.7203331  2.7203331  2.9145655]  -> null dim 1 (expect 1)
+   smallest eigenvalues of L-: [3.3217528 3.3217528 3.3217528 3.3890348 3.7437557 3.7437557]  -> null dim 0 (expect 0)
+   smallest eigenvalues of L+: [-0.         2.4605172  2.7808315  2.8331676  2.8907504  2.9079971]  -> null dim 1 (expect 1)
+   smallest eigenvalues of L-: [3.4449522 3.6367247 3.6484895 3.6484895 3.7094524 3.74552  ]  -> null dim 0 (expect 0)
+hypercube n=5: D=192 dimT+=1 dimT-=76 dim(rest)=115 (rest invariance err 6.0e-15)
+   smallest eigenvalues of L+: [-0.         2.5770386  2.5770386  2.5770386  2.5770386  2.6113446]  -> null dim 1 (expect 1)
+   smallest eigenvalues of L-: [3.4114084 3.4728346 3.4728346 3.4728346 3.4728347 3.9593005]  -> null dim 0 (expect 0)
+cycle N=30: D=90 dimT+=1 dimT-=29 dim(rest)=60 (rest invariance err 1.7e-15)
+   smallest eigenvalues of L+: [0.        0.5882333 0.7253985 0.7729109 0.9039508 1.0648219]  -> null dim 1 (expect 1)
+   smallest eigenvalues of L-: [0.4033568 1.1247768 1.2035889 2.5049015 2.5096454 3.027623 ]  -> null dim 0 (expect 0)
+   smallest eigenvalues of L+: [0.        2.5145502 2.6522459 2.6907552 2.7126571 2.7126688]  -> null dim 1 (expect 1)
+   smallest eigenvalues of L-: [3.6090886 3.6290076 3.6290146 3.7097238 3.7306094 3.7323826]  -> null dim 0 (expect 0)
+hypercube n=6: D=448 dimT+=1 dimT-=187 dim(rest)=260 (rest invariance err 1.8e-14)
+   smallest eigenvalues of L+: [-0.         2.2532786  2.253279   2.253291   2.2533686  2.2573147]  -> null dim 1 (expect 1)
+   smallest eigenvalues of L-: [3.3653319 3.4501082 3.4502054 3.4503034 3.4531577 3.4760115]  -> null dim 0 (expect 0)
+triangular 6x6: D=252 dimT+=1 dimT-=103 dim(rest)=148 (rest invariance err 2.3e-15)
+   smallest eigenvalues of L+: [0.        1.5492152 1.7923633 1.7923633 1.7937178 1.7937178]  -> null dim 1 (expect 1)
+   smallest eigenvalues of L-: [3.6436572 3.6436573 3.7034554 3.8488218 3.8488238 3.9353898]  -> null dim 0 (expect 0)
+done 757.3763091564178

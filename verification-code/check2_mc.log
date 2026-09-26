@@ -1,0 +1,49 @@
+
+=== M0 control: MC vs exact channel on 4x4 torus, ell=1/4, p=0.1, T=20000, 8 shots (expect exact 0.2842 per notes; MC within ~1e-3) ===  [0s]
+closed form 0.283974   MC tail mean 0.28378 ± 0.00081
+
+=== M1 1/d table at ell = d/N, p=0.01, T=6000, 4 shots (notes: all ~0.25) ===  [1s]
+cycle 64         d= 2 N=   64 plateau=0.2599 ± 0.0017  1/d=0.500  peak=0.536
+torus 16^2       d= 4 N=  256 plateau=0.2527 ± 0.0011  1/d=0.250  peak=0.713
+triangular 16^2  d= 6 N=  256 plateau=0.2531 ± 0.0006  1/d=0.167  peak=0.677
+cubic 8^3        d= 6 N=  512 plateau=0.2510 ± 0.0004  1/d=0.167  peak=0.643
+king 16^2        d= 8 N=  256 plateau=0.2525 ± 0.0003  1/d=0.125  peak=0.773
+hypercube 8      d= 8 N=  256 plateau=0.2529 ± 0.0005  1/d=0.125  peak=0.863
+hypercube 10     d=10 N= 1024 plateau=0.2515 ± 0.0006  1/d=0.100  peak=0.642
+
+=== M2 x-collapse: torus 16^2 and hypercube 10, T=6000, 4 shots, p=0.01 (notes: matches x/(1+x)^2 to 3 decimals) ===  [6s]
+torus 16^2 x=0.125: plateau=0.1033 ± 0.0004  x/(1+x)^2=0.0988
+torus 16^2 x=0.25: plateau=0.1630 ± 0.0006  x/(1+x)^2=0.1600
+torus 16^2 x=0.5: plateau=0.2245 ± 0.0006  x/(1+x)^2=0.2222
+torus 16^2 x=0.75: plateau=0.2458 ± 0.0012  x/(1+x)^2=0.2449
+torus 16^2 x=1: plateau=0.2514 ± 0.0008  x/(1+x)^2=0.2500
+torus 16^2 x=1.5: plateau=0.2416 ± 0.0004  x/(1+x)^2=0.2400
+torus 16^2 x=2: plateau=0.2239 ± 0.0004  x/(1+x)^2=0.2222
+torus 16^2 x=3: plateau=0.1887 ± 0.0008  x/(1+x)^2=0.1875
+torus 16^2 x=4: plateau=0.1615 ± 0.0004  x/(1+x)^2=0.1600
+torus 16^2 x=8: plateau=0.0998 ± 0.0000  x/(1+x)^2=0.0988
+hypercube 10 x=0.125: plateau=0.1002 ± 0.0001  x/(1+x)^2=0.0988
+hypercube 10 x=0.25: plateau=0.1608 ± 0.0003  x/(1+x)^2=0.1600
+hypercube 10 x=0.5: plateau=0.2229 ± 0.0004  x/(1+x)^2=0.2222
+hypercube 10 x=0.75: plateau=0.2458 ± 0.0003  x/(1+x)^2=0.2449
+hypercube 10 x=1: plateau=0.2498 ± 0.0006  x/(1+x)^2=0.2500
+hypercube 10 x=1.5: plateau=0.2408 ± 0.0001  x/(1+x)^2=0.2400
+hypercube 10 x=2: plateau=0.2221 ± 0.0004  x/(1+x)^2=0.2222
+hypercube 10 x=3: plateau=0.1877 ± 0.0002  x/(1+x)^2=0.1875
+hypercube 10 x=4: plateau=0.1607 ± 0.0002  x/(1+x)^2=0.1600
+hypercube 10 x=8: plateau=0.0991 ± 0.0001  x/(1+x)^2=0.0988
+
+=== M3 coin-stage loop breaking: torus 16^2, ell=4/N, p=0.01, T=6000, 6 shots (notes: plateau .251->.0044, peak .659->.635) ===  [37s]
+p_loop=0: peak=0.630 plateau=0.2524 ± 0.0010
+p_loop=0.0001: peak=0.696 plateau=0.2508 ± 0.0004
+p_loop=0.001: peak=0.667 plateau=0.2306 ± 0.0044
+p_loop=0.003: peak=0.725 plateau=0.2013 ± 0.0043
+p_loop=0.01: peak=0.732 plateau=0.1104 ± 0.0038
+p_loop=0.03: peak=0.733 plateau=0.0276 ± 0.0018
+p_loop=0.1: peak=0.666 plateau=0.0056 ± 0.0005
+
+=== M4 finite-N: closed form on cycles N=16..256 and torus 4x4 (notes: limit from above; 0.2842 at N=16, x*<1) ===  [43s]
+cycle N=16: P_inf(x=1)=0.27475  argmax x*≈0.9625  P(x*)=0.27484   c=N(1-x*)≈0.60
+cycle N=64: P_inf(x=1)=0.25577  argmax x*≈0.9875  P(x*)=0.25578   c=N(1-x*)≈0.80
+cycle N=256: P_inf(x=1)=0.25143  argmax x*≈0.9950  P(x*)=0.25143   c=N(1-x*)≈1.28
+done 49.67859196662903

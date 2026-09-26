@@ -1,3 +1,8 @@
+roadmap.md
+progress.md
+pubrepo/
+out/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
@@ -57,6 +62,7 @@ cover/
 
 # Django stuff:
 *.log
+!verification-code/*.log
 local_settings.py
 db.sqlite3
 db.sqlite3-journal

@@ -1,0 +1,64 @@
+
+=== C1 unitarity of U_K for random K on 3x3 torus (expect < 1e-12) ===
+max |U^T U - I| = 1.1990408665951691e-16
+
+=== C2 channel is unital: Phi(vec I) = vec I on 4-cycle (expect < 1e-12) ===
+max |Phi vecI - vecI| = 1.1102230246251565e-16
+trace preservation: max |vecI^T Phi - vecI^T| = 2.220446049250313e-16
+
+=== C3 p=1 control: S=I, CR psi0 = psi0 with sign flip at w, so P_t = 1/N exactly (expect 0.25 on 4-cycle) ===
+MC P_t: [0.25 0.25 0.25 0.25 0.25 0.25 0.25 0.25 0.25 0.25]
+exact-channel P_t: [0.25 0.25 0.25 0.25 0.25 0.25]
+
+=== C4 match published code on 16x16 torus, ell=4/N, identical broken-link masks, 300 steps (expect max|dP| < 1e-12) ===
+max |P_mine - P_published| = 2.220446049250313e-16
+P at t=299: 0.2547817281055731 0.2547817281055731
+
+=== C5 vertex-transitivity: 3x3 torus closed form and exact dynamics identical for two marked vertices (expect equal to 1e-12) ===
+(0, 0) closed form P = 0.3164785745848615
+(1, 2) closed form P = 0.31647857458486145
+
+=== K1 4-cycle, ell=0.5: T+ vector and the +1 term (notes: moving 1, loops .707, marked loop -2.828, term1 = 9/49 = 0.183673) ===
+dim T+ = 1  T+ (normalised to moving arc = 1): [ 1.      1.      1.      1.      1.      1.      1.      1.     -2.8284
+  0.7071  0.7071  0.7071]
+terms: {'P': 0.367347, 't1': 0.183673, 't2': 0.027778, 't3': 0.155896, 'dimTp': 1, 'dimTm': 3, 'dimrest': 8}  9/49 = 0.1836734693877551
+
+=== K2/K3 fixed-point counts and closed form vs exact dynamics (notes: counts 11, 227, 843; agreement 1e-12) ===
+4-cycle: D=12 |E|=4  dimT+=1 dimT-=3 (formula |E|-d_w+1=3)  fixed points=11 (pred 11)  (-1)-attractors=6 (2*dimT- = 6)
+   x=0.5 p=0.1: closed=0.350592530164 exact even=0.350592530165 odd=0.350592530165 diff=5.20e-13 even-odd=5.0e-16  [t1=0.1488 t2=0.0127 t3=0.1891]
+   x=0.5 p=0.3: closed=0.350592530164 exact even=0.350592530161 odd=0.350592530161 diff=2.91e-12 even-odd=2.2e-16  [t1=0.1488 t2=0.0127 t3=0.1891]
+   x=1.0 p=0.1: closed=0.367346938776 exact even=0.367346938781 odd=0.367346938781 diff=5.79e-12 even-odd=2.2e-16  [t1=0.1837 t2=0.0278 t3=0.1559]
+   x=1.0 p=0.3: closed=0.367346938776 exact even=0.367346938777 odd=0.367346938777 diff=1.48e-12 even-odd=1.7e-16  [t1=0.1837 t2=0.0278 t3=0.1559]
+   x=2.0 p=0.1: closed=0.348677685950 exact even=0.348677685949 odd=0.348677685949 diff=1.24e-12 even-odd=1.1e-16  [t1=0.1800 t2=0.0517 t3=0.1170]
+   x=2.0 p=0.3: closed=0.348677685950 exact even=0.348677685948 odd=0.348677685948 diff=2.00e-12 even-odd=2.8e-16  [t1=0.1800 t2=0.0517 t3=0.1170]
+3x3 torus: D=45 |E|=18  dimT+=1 dimT-=15 (formula |E|-d_w+1=15)  fixed points=227 (pred 227)  (-1)-attractors=30 (2*dimT- = 30)
+   x=0.5 p=0.1: closed=0.299513313618 exact even=0.299513313618 odd=0.299513313618 diff=6.23e-13 even-odd=2.8e-16  [t1=0.1893 t2=0.0186 t3=0.0915]
+   x=0.5 p=0.3: closed=0.299513313618 exact even=0.299513313615 odd=0.299513313615 diff=2.80e-12 even-odd=3.9e-16  [t1=0.1893 t2=0.0186 t3=0.0915]
+   x=1.0 p=0.1: closed=0.316478574585 exact even=0.316478574584 odd=0.316478574584 diff=9.74e-13 even-odd=1.1e-16  [t1=0.2215 t2=0.0207 t3=0.0743]
+   x=1.0 p=0.3: closed=0.316478574585 exact even=0.316478574580 odd=0.316478574580 diff=4.56e-12 even-odd=3.3e-16  [t1=0.2215 t2=0.0207 t3=0.0743]
+   x=2.0 p=0.1: closed=0.283802568334 exact even=0.283802568332 odd=0.283802568332 diff=1.89e-12 even-odd=5.0e-16  [t1=0.2048 t2=0.0245 t3=0.0545]
+   x=2.0 p=0.3: closed=0.283802568334 exact even=0.283802568327 odd=0.283802568327 diff=6.85e-12 even-odd=1.1e-16  [t1=0.2048 t2=0.0245 t3=0.0545]
+4x4 torus: D=80 |E|=32  dimT+=1 dimT-=29 (formula |E|-d_w+1=29)  fixed points=843 (pred 843)  (-1)-attractors=58 (2*dimT- = 58)
+   x=0.5 p=0.1: closed=0.263113949386 exact even=0.263113949387 odd=0.263113949387 diff=6.33e-13 even-odd=2.8e-16  [t1=0.2037 t2=0.0032 t3=0.0562]
+   x=0.5 p=0.3: closed=0.263113949386 exact even=0.263113949383 odd=0.263113949383 diff=3.57e-12 even-odd=5.6e-17  [t1=0.2037 t2=0.0032 t3=0.0562]
+   x=1.0 p=0.1: closed=0.283974257747 exact even=0.283974257750 odd=0.283974257750 diff=3.20e-12 even-odd=1.1e-16  [t1=0.2341 t2=0.0057 t3=0.0441]
+   x=1.0 p=0.3: closed=0.283974257747 exact even=0.283974257741 odd=0.283974257741 diff=5.86e-12 even-odd=5.0e-16  [t1=0.2341 t2=0.0057 t3=0.0441]
+   x=2.0 p=0.1: closed=0.252746352474 exact even=0.252746352474 odd=0.252746352474 diff=2.17e-13 even-odd=1.8e-15  [t1=0.2127 t2=0.0089 t3=0.0312]
+   x=2.0 p=0.3: closed=0.252746352474 exact even=0.252746352469 odd=0.252746352469 diff=5.26e-12 even-odd=2.2e-15  [t1=0.2127 t2=0.0089 t3=0.0312]
+elapsed 184.8502938747406
+
+=== K4 |T+> is a common eigenvector of U_K (notes: <= 3e-16) ===
+4-cycle: max ||U_K T+ - T+|| = 5.7e-16;  max |U_K T- + T-| = 3.6e-16
+3x3 torus: max ||U_K T+ - T+|| = 1.2e-15;  max |U_K T- + T-| = 4.3e-16
+4x4 torus: max ||U_K T+ - T+|| = 1.9e-15;  max |U_K T- + T-| = 6.1e-16
+
+=== K6 all connected regular graphs N<=6, every marking: closed form vs exact dynamics (notes: 165 pairs, 4e-15) ===
+pairs=51 worst |closed-exact|=9.5e-13  count formula ok=51 bad=0
+
+=== K7 irregular graphs: path 0-2-1-3 marked at interior (notes: count 9 vs pred 6, discrepancy 3e-2) ===
+marked 1 (deg 2): closed=0.350141 exact=0.350141 diff=4.15e-13 dimT-=2 fixed points=9 pred=6
+marked 0 (deg 1): closed=0.313318 exact=0.313318 diff=5.07e-13 dimT-=3 fixed points=11 pred=11
+
+=== K7b all connected graphs N=4,5, all markings, ell_v = d_v/N: closed form holds when w has minimum degree? (notes: yes, no counterexample) ===
+min-degree markings: 67, failures 0, worst err 6.7e-13;  above-min markings: 62, failures 0
+total elapsed 190.30955290794373
