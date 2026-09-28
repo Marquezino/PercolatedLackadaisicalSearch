@@ -233,7 +233,8 @@ notebooks/explainer.ipynb   the readable walk-through of the model, the two engi
 verification-code/  the session-zero independent implementation and its logs. Tracked, frozen, never edited
 pubrepo/          the published repository, cloned, read-only, used by C4 only. Not tracked
 Makefile          make test; make t1 f1 f2; make all
-.gitignore        pubrepo/, out/, roadmap.md, progress.md, __pycache__/
+.venv/            the project virtual environment, created from requirements.txt. Not tracked
+.gitignore        pubrepo/, out/, roadmap.md, progress.md, __pycache__/, .venv/
 ```
 
 `verification-code/` is committed once, in the first commit, exactly as it stands, and is then left alone. It is the record that the numbers were reproduced from the model description by code that had never seen the published implementation; editing it later destroys that meaning. New work goes in `src/`, and S1 adapts from it by copying, not by moving.
@@ -260,7 +261,7 @@ Largest Monte Carlo instance: 10-cube, D = 11264, T = 6000, 80 runs for F1, abou
 
 ## 12. Reproducibility
 
-Seeds recorded per run. Environment pinned in `requirements.txt` (numpy 2.β, scipy 1.17, networkx 3.6, matplotlib, and nbclient, nbformat and ipykernel for the Section 15 notebook check). `make all` regenerates every artifact from raw data.
+Seeds recorded per run. Environment pinned in `requirements.txt` (numpy 2.β, scipy 1.17, networkx 3.6, matplotlib, and nbclient, nbformat and ipykernel for the Section 15 notebook check). The pins are enforced by a project virtual environment, not merely declared: `python3 -m venv .venv`, then `.venv/bin/python3 -m pip install -r requirements.txt`, and every `make` target is run from it (`source .venv/bin/activate`, or `make test PYTHON=.venv/bin/python3`). Without it the code runs against whatever the machine's shared environment happens to hold, and a version moving under a quoted number would not be noticed. `make all` regenerates every artifact from raw data.
 
 ## 13. Acceptance criteria
 
