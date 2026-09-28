@@ -125,6 +125,7 @@ Inherited from `verification-code/lqw.py`, which was matched to the published co
 | # | Task | Priority | Produces | Needs decided first | Done when |
 |---|---|---|---|---|---|
 | S1 | Adapt `verification-code/lqw.py` into `src/`; write every Section 7 check as a test; compute T1 | P0 | T1 | The published repository must be cloned into `pubrepo/` for check C4 (see Section 7) | `make test` green; `out/t1.tex` and `out/t1.csv` with all rows of Section 10 |
+| S1b | Explainer notebook for `src/lqw.py` and `src/attract.py`: the model, both engines and the closed form (see Section 15) | P0 | `notebooks/explainer.ipynb` | — | The notebook runs top to bottom from a clean kernel; `make test` green, the notebook check included |
 | S2 | Monte Carlo collapse on the 16×16 torus and the 10-cube; exact closed form on both at the same β; draw F1 | P0 | F1 | — | `out/f1.pdf` from `data/proc/f1.csv`; every point within 3 SE of the exact value |
 | S3 | Loop-failure sweep, 32 runs; exact limit for the 16×16 torus; draw F2 | P0 | F2 | — | `out/f2.pdf`; peak and plateau from the same runs; the p_loop = 0.1 point within 3 SE of the exact limit |
 
@@ -226,11 +227,14 @@ src/lqw.py        model and both engines, adapted from verification-code/lqw.py.
 src/attract.py    subspaces, closed forms, counts, noiseless average, relaxation
 scripts/run_s1.py run_s2.py run_s3.py   one runnable script per task
 figures/tab_t1.py fig_f1.py fig_f2.py   one script per artifact
-tests/            the Section 7 checks
+tests/            the Section 7 checks, and the notebook check of Section 15
+notebooks/explainer.ipynb   the readable walk-through of the model, the two engines and
+                  the closed form. Hand-written, small instances, not an artifact. Tracked
 verification-code/  the session-zero independent implementation and its logs. Tracked, frozen, never edited
 pubrepo/          the published repository, cloned, read-only, used by C4 only. Not tracked
 Makefile          make test; make t1 f1 f2; make all
-.gitignore        pubrepo/, out/, roadmap.md, progress.md, __pycache__/
+.venv/            the project virtual environment, created from requirements.txt. Not tracked
+.gitignore        pubrepo/, out/, roadmap.md, progress.md, __pycache__/, .venv/
 ```
 
 `verification-code/` is committed once, in the first commit, exactly as it stands, and is then left alone. It is the record that the numbers were reproduced from the model description by code that had never seen the published implementation; editing it later destroys that meaning. New work goes in `src/`, and S1 adapts from it by copying, not by moving.
@@ -257,7 +261,7 @@ Largest Monte Carlo instance: 10-cube, D = 11264, T = 6000, 80 runs for F1, abou
 
 ## 12. Reproducibility
 
-Seeds recorded per run. Environment pinned in `requirements.txt` (numpy 2.β, scipy 1.17, networkx 3.6, matplotlib). `make all` regenerates every artifact from raw data.
+Seeds recorded per run. Environment pinned in `requirements.txt` (numpy 2.β, scipy 1.17, networkx 3.6, matplotlib, and nbclient, nbformat and ipykernel for the Section 15 notebook check). The pins are enforced by a project virtual environment, not merely declared: `python3 -m venv .venv`, then `.venv/bin/python3 -m pip install -r requirements.txt`, and every `make` target is run from it (`source .venv/bin/activate`, or `make test PYTHON=.venv/bin/python3`). Without it the code runs against whatever the machine's shared environment happens to hold, and a version moving under a quoted number would not be noticed. `make all` regenerates every artifact from raw data.
 
 ## 13. Acceptance criteria
 
@@ -266,3 +270,13 @@ Seeds recorded per run. Environment pinned in `requirements.txt` (numpy 2.β, sc
 ## 14. Out of scope
 
 No artifact outside Section 2. No extra panel, series, lattice, or parameter value. No refactoring beyond the current task. No plotting abstraction and no restyling. No change to the model or to any convention in Section 3. No silent parameter change. No multiple marked vertices, static percolation, continuous-time walks, or other search algorithms. If something in this spec appears wrong or impossible, stop and report it. Adding an artifact requires an amendment to the roadmap's register, which is not the agent's decision to make.
+
+## 15. The explainer notebook
+
+`notebooks/explainer.ipynb` exists so that a quantum-walk reader can understand the model and the code before opening `src/`. It is documentation, not an artifact, and the register in Section 2 does not govern it.
+
+It is exempt from the artifact discipline: it is written by hand rather than generated, carries no provenance sidecar, and is not built by `make all`. Its code is written for reading, not for speed or reuse, and need not match `src/` in structure. It runs only on instances small enough to execute in seconds, and agrees with `src/` to 1e-3, no more. Where it simplifies, it says so in prose.
+
+It covers the model, both engines and the closed form, i.e. `src/lqw.py` and `src/attract.py`. It does not restate Section 3: where a convention matters it points at Section 3 and shows one worked example instead of repeating the rule.
+
+One test, `tests/test_notebook.py`, executes the notebook from a clean kernel and checks two or three of its numbers against `src/` at 1e-3. It is not one of the Section 7 checks and carries no C number; Section 7's "no number is believed while any test is red" is unaffected by it.
