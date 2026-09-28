@@ -260,7 +260,7 @@ Largest Monte Carlo instance: 10-cube, D = 11264, T = 6000, 80 runs for F1, abou
 
 ## 12. Reproducibility
 
-Seeds recorded per run. Environment pinned in `requirements.txt` (numpy 2.β, scipy 1.17, networkx 3.6, matplotlib, and nbclient with nbformat for the Section 15 notebook check). `make all` regenerates every artifact from raw data.
+Seeds recorded per run. Environment pinned in `requirements.txt` (numpy 2.β, scipy 1.17, networkx 3.6, matplotlib, and nbclient, nbformat and ipykernel for the Section 15 notebook check). `make all` regenerates every artifact from raw data.
 
 ## 13. Acceptance criteria
 
