@@ -13,7 +13,11 @@ SVD_RTOL = 1e-10
 
 
 def _null_space(A, rtol=SVD_RTOL):
-    """Orthonormal basis of the null space of A, by SVD with a relative tolerance."""
+    """Orthonormal basis of the null space of a matrix, by SVD.
+
+    A : (m, n) array of constraint rows.  Singular values above
+    rtol * max(1, largest) count as nonzero.  Returns an (n, k) array whose
+    columns span {x : A x = 0}; k = 0 gives a (n, 0) array, not an error."""
     if A.shape[0] == 0:
         return np.eye(A.shape[1])
     u, s, vt = np.linalg.svd(A)
@@ -23,8 +27,11 @@ def _null_space(A, rtol=SVD_RTOL):
 
 
 def sym_basis(A):
-    """Basis of the edge-symmetric states, D x (|E| + N): one column per edge
-    (1 on both of its arcs) and one per loop."""
+    """Basis of the edge-symmetric states (equal amplitude on an edge's two arcs).
+
+    A : ArcGraph.  Returns a (D, |E| + N) array: one column per edge, carrying 1
+    on both of its arcs, and one per loop.  Every subspace below is searched
+    inside this span, since T+ and T- are edge-symmetric by definition."""
     B = np.zeros((A.D, A.E + A.N))
     for e in range(A.E):
         B[2 * e, e] = 1.0
@@ -35,9 +42,15 @@ def sym_basis(A):
 
 
 def local_constraints(A, v, kind):
-    """Rows (as D-vectors) of the linear constraints at vertex v.
-    kind = 'perp': psi_v orthogonal to s_v (1 row).
-    kind = 'par' : psi_v proportional to s_v (d_v rows)."""
+    """The linear constraints that place a state's local vector at one vertex.
+
+    A : ArcGraph.  v : int, a vertex index.  kind : 'perp' for "psi_v orthogonal
+    to s_v", one row, the coin vector restricted to v; or 'par' for "psi_v
+    proportional to s_v", d_v rows of the form w_a psi_b - w_b psi_a = 0 against
+    a fixed reference component a.  Proportionality includes the zero vector, so
+    both kinds are linear and the solution set is a subspace.
+
+    Returns a list of (D,) arrays, to be stacked into a constraint matrix."""
     arcs = np.nonzero(A.arc_vertex == v)[0]
     rows = []
     if kind == 'perp':
@@ -55,7 +68,16 @@ def local_constraints(A, v, kind):
 
 
 def trapped(A, sign):
-    """Orthonormal basis (D x m) of T+ (sign = +1) or T- (sign = -1)."""
+    """Orthonormal basis of T+ or T-, the two explicit trapped subspaces.
+
+    A : ArcGraph.  sign : +1 for T+, edge-symmetric states proportional to s_v at
+    every unmarked vertex and orthogonal to s_w at w; -1 for T-, orthogonal at
+    every unmarked vertex and proportional at w.  Each is the null space of its
+    constraints within the edge-symmetric span, orthonormalised by QR.
+
+    Returns a (D, m) array, m = dim of the subspace.  On the graphs here
+    dim T- = |E| - d_w + 1 and dim T+ = the number of components of G - w
+    (check C10)."""
     B = sym_basis(A)
     rows = []
     for v in range(A.N):
@@ -71,8 +93,15 @@ def trapped(A, sign):
 
 
 def t_free(A, Tm=None):
-    """Orthonormal basis of T_free: the vectors of T- whose loop components are
-    all zero and whose local components at w are all zero."""
+    """Orthonormal basis of T_free, the subspace that survives loop failure.
+
+    These are the vectors of T- with all loop components zero and all local
+    components at w zero, so they neither feel a failing loop nor touch the
+    marked vertex.  They set the loop-failure limit: P_loop is fixed by how much
+    of the state space is left once they are removed.
+
+    A : ArcGraph.  Tm : a T- basis already computed, to save recomputing it.
+    Returns a (D, m) array; m = 6 and 14 on the 3x3 and 4x4 tori (check C11)."""
     if Tm is None:
         Tm = trapped(A, -1)
     if Tm.shape[1] == 0:
@@ -88,6 +117,13 @@ def t_free(A, Tm=None):
 def closed_form(A):
     """P_closed = Tr(Pi_w [Pi+ rho0 Pi+ + Pi- rho0 Pi- + Tr(Pi_rest rho0) Pi_rest/dim]),
     reported as the three terms t1, t2, t3.
+
+    The three terms are the stationary state's three pieces: t1 and t2 are the
+    coherent contributions trapped in T+ and T-, t3 the share of a complement on
+    which the dynamics washes the state out to the maximally mixed one.
+
+    A : ArcGraph.  Returns a dict with P (their sum), the terms t1, t2, t3, and
+    the dimensions dimTp, dimTm, dimrest -- all floats except the three ints.
 
     Pi_rest is never formed densely: the two traces it needs are obtained from
     Tr(Pi_rest rho0) = 1 - ||Pi+ psi0||^2 - ||Pi- psi0||^2 and
@@ -114,7 +150,15 @@ def closed_form(A):
 
 
 def loop_closed_form(A):
-    """P_loop = (d_w + 1)(1 - ||Pi_free psi0||^2) / (D - dim T_free)."""
+    """The loop-failure limit P_loop = (d_w+1)(1 - ||Pi_free psi0||^2)/(D - dim T_free).
+
+    With loops failing, T+ and T- stop being trapped and only T_free survives, so
+    the state spreads over everything else: the marked vertex then holds its
+    share (d_w + 1) of that complement.
+
+    A : ArcGraph.  Returns a dict with P, dimTfree, and overlap = the weight of
+    psi0 on T_free, which is 0 here because psi0 is proportional to s_v at every
+    vertex while T_free is orthogonal to it."""
     Tf = t_free(A)
     psi0 = A.psi0()
     overlap = float(np.sum((Tf.T @ psi0) ** 2)) if Tf.shape[1] else 0.0
@@ -124,9 +168,14 @@ def loop_closed_form(A):
 
 
 def generators(A, loop=False):
-    """U_E and U_{E-e} for every edge: their products give every U_K, because
-    U_{E-e} U_E^T = P_e and U_empty = C R.  With loop = True, add S_E C_v' R for
-    every vertex v (Section 6.4.4)."""
+    """Generators of the group whose common fixed points are the attractors.
+
+    U_E and U_{E-e} for every edge suffice, because U_{E-e} U_E^T = P_e recovers
+    each single-edge swap and U_empty = C R, so products of these give every U_K.
+
+    A : ArcGraph.  loop : True also adds S_E C_v' R for every vertex, the
+    generators the loop-failure dynamics brings in (Section 6.4.4).  Returns a
+    list of 1 + |E| dense (D, D) arrays, or 1 + |E| + N with loop = True."""
     full = np.ones(A.E, dtype=bool)
     gens = [A.unitary(full)]
     for e in range(A.E):
@@ -143,8 +192,20 @@ def generators(A, loop=False):
 
 
 def attractor_dims(gens, D, tol=1e-7):
-    """(fixed points, (-1)-attractors): the null-space dimensions of
-    M+ = sum_i (2I - G_i - G_i^T) and M- = sum_i (2I + G_i + G_i^T), G_i = U_i (x) U_i."""
+    """Count the matrices X with U X U^T = X, and those with U X U^T = -X.
+
+    Both counts are null-space dimensions: X is fixed by every generator exactly
+    when it is annihilated by M+ = sum_i (2I - G_i - G_i^T), with G_i = U_i (x) U_i,
+    and the (-1)-attractors likewise for M-.  Both are positive semidefinite, so
+    the dimension is the number of eigenvalues at zero.
+
+    gens : the list from `generators`.  D : int, the state dimension.  tol :
+    float, the cut below which an eigenvalue counts as zero (the gap to the next
+    one is about ten orders of magnitude on these graphs, so the count is not
+    sensitive to it).  Returns the pair of ints.
+
+    Works in D^2 x D^2, so it is for small graphs: at D = 80 it holds three
+    328 MB matrices and takes about a minute."""
     D2 = D ** 2
     Mp = np.zeros((D2, D2))
     Mm = np.zeros((D2, D2))
@@ -163,8 +224,14 @@ def attractor_dims(gens, D, tol=1e-7):
 
 
 def noiseless_time_average(A, cluster_tol=1e-8):
-    """The noiseless time average P_0bar = sum_k ||Pi_w Q_k psi0||^2, with Q_k the
-    projectors onto the eigenspaces of U = U_E (eigenvalues clustered at 1e-8).
+    """The noiseless (p = 0) time average of P_t, without simulating any steps.
+
+    Averaged over time, the interference between different eigenvalues of U
+    cancels, leaving P_0bar = sum_k ||Pi_w Q_k psi0||^2 with Q_k the projector
+    onto the k-th eigenspace.  A : ArcGraph.  cluster_tol : float, how close two
+    eigenvalues must be to count as one degenerate eigenvalue.  Returns a float,
+    and raises RuntimeError if the eigenspaces found do not resolve the identity.
+    Section 6.5 caps this at D <= 1280.
 
     The eigenvalues of the orthogonal U lie on the unit circle, so sorting them by
     phase is a sort on a circle: an eigenvalue at -1 has representatives at both

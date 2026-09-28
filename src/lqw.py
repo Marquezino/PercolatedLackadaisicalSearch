@@ -23,7 +23,48 @@ import networkx as nx
 class ArcGraph:
     """The arc/loop state space of one graph with one marked vertex.
 
-    oracle_on = False is the Section 3 oracle switch, used by check C6 only.
+    A state is a real vector of length D = 2|E| + N: one amplitude per arc and
+    one per vertex loop, indexed as in the module docstring.  Every method below
+    takes and returns plain numpy arrays in that indexing.
+
+    Parameters
+    ----------
+    G : networkx.Graph
+        Connected simple graph.  Vertex order is `list(G.nodes())` and edge order
+        is `G.edges()`; both orders fix the indexing, so they must not be changed.
+    marked : node of G
+        The marked vertex w, given as the node object itself (for a torus, the
+        tuple (x, y)), not as an integer index.
+    ell : float or dict
+        The self-loop weight.  A float applies the same weight at every vertex
+        (ell = beta d / N on a regular graph); a dict {node: weight} gives one per
+        vertex (ell_v = d_v / N on an irregular graph).
+    oracle_on : bool
+        The Section 3 oracle switch.  False makes the oracle the identity and is
+        used by check C6 only; no artifact uses it.
+
+    Attributes
+    ----------
+    N, E, D : int
+        Number of vertices, edges, and state components (D = 2E + N).
+    arc_vertex : int array, shape (D,)
+        The vertex each component belongs to (the tail, for an arc).
+    partner : int array, shape (D,)
+        The component a flip-flop shift swaps with; a loop is its own partner.
+    deg : float array, shape (N,)
+        Vertex degrees, not counting the loop.
+    ell_v : float array, shape (N,)
+        The loop weight per vertex.
+    w : float array, shape (D,)
+        The unnormalised coin vector |s_v>: 1 on arcs, sqrt(ell_v) on loops.
+    norm2 : float array, shape (N,)
+        ||s_v||^2 = d_v + ell_v per vertex, the coin's normalisation.
+    marked : int
+        Index of w among the vertices.
+    marked_mask : bool array, shape (D,)
+        True on the local components of w, which is where P_t is read off.
+    is_loop : bool array, shape (D,)
+        True on the loop components.
     """
 
     def __init__(self, G, marked, ell, oracle_on=True):
@@ -62,9 +103,13 @@ class ArcGraph:
 
     # --- operators on state vectors ---
     def psi0(self):
+        """The initial state: |s_v>/sqrt(N) at every vertex, as a (D,) array."""
         return self.w / np.sqrt(self.norm2[self.arc_vertex]) / np.sqrt(self.N)
 
     def oracle(self, psi):
+        """R psi: flip the sign of every local component of w, the loop included.
+        Returns a new (D,) array; psi is not modified.  With oracle_on = False
+        this is the identity."""
         if not self.oracle_on:
             return psi.copy()
         out = psi.copy()
@@ -72,24 +117,40 @@ class ArcGraph:
         return out
 
     def coin(self, psi, w=None, norm2=None):
-        """C_v = 2|s_v><s_v| - I in every local space at once: bincount gives the
-        per-vertex projection <s_v|psi_v>, which is then broadcast back onto that
-        vertex's local components through proj[arc_vertex]."""
+        """C psi, the Grover coin C_v = 2|s_v><s_v| - I in every local space.
+
+        All vertices are done at once: `bincount` sums w * psi over the components
+        of each vertex, giving the unnormalised projection <s_v|psi_v>, and
+        `proj[arc_vertex]` broadcasts that one number per vertex back onto its
+        components, where the reflection 2 w proj - psi is applied.
+
+        psi : (D,) array.  w, norm2 : the coin vector and its per-vertex squared
+        norm, defaulting to this graph's; pass the pair returned by
+        `loop_coin_weights` to apply the coin with some loops absent.
+        Returns a new (D,) array."""
         if w is None:
             w, norm2 = self.w, self.norm2
         proj = np.bincount(self.arc_vertex, weights=w * psi, minlength=self.N) / norm2
         return 2 * w * proj[self.arc_vertex] - psi
 
     def loop_coin_weights(self, loop_present):
-        """The coin weight vector and per-vertex norms when the loops of the
-        vertices with loop_present = False are absent for this step."""
+        """The (w, norm2) pair for a step in which some loops have failed.
+
+        loop_present : bool array, shape (N,).  Where it is False the loop weight
+        is set to 0 and ell_v is dropped from the norm, so the coin at that vertex
+        reflects about |g_v> = (1, ..., 1, 0)/sqrt(d_v): the arcs mix among
+        themselves and the loop amplitude is simply negated (Section 3, "Loop
+        failure").  Returns two arrays of shape (D,) and (N,), for `coin`."""
         w = self.w.copy()
         w[2 * self.E:][~loop_present] = 0.0
         norm2 = self.norm2 - np.where(loop_present, 0.0, self.ell_v)
         return w, norm2
 
     def shift(self, psi, intact):
-        """intact: bool array over edges."""
+        """S_K psi: swap the two arcs of every intact edge, leave the rest alone.
+
+        psi : (D,) array.  intact : bool array, shape (E,), True on the edges that
+        did not break this step.  Loops never move.  Returns a new (D,) array."""
         out = psi.copy()
         m = np.repeat(intact, 2)
         idx = np.nonzero(m)[0]
@@ -97,6 +158,11 @@ class ArcGraph:
         return out
 
     def step(self, psi, intact, loop_present=None):
+        """One full step U_K psi = S_K C R psi, in that order.
+
+        psi : (D,) array.  intact : bool array, shape (E,).  loop_present : bool
+        array of shape (N,) for a step with loop failures, or None for the usual
+        coin.  Returns a new (D,) array."""
         psi = self.oracle(psi)
         if loop_present is None:
             psi = self.coin(psi)
@@ -105,28 +171,43 @@ class ArcGraph:
         return self.shift(psi, intact)
 
     def success(self, psi):
+        """P_t: the summed squared local components of w. Returns a float."""
         return float(np.sum(psi[self.marked_mask] ** 2))
 
     def unitary(self, intact, loop_present=None):
-        """Dense matrix of U_K = S_K C R."""
+        """The dense (D, D) matrix of U_K = S_K C R, built column by column by
+        stepping each basis vector.  Arguments are those of `step`."""
         I = np.eye(self.D)
         return np.column_stack([self.step(I[:, j], intact, loop_present)
                                 for j in range(self.D)])
 
     def coin_matrix(self, loop_present=None):
-        """Dense matrix of the coin, optionally with some loops absent."""
+        """The dense (D, D) matrix of the coin, optionally with some loops absent
+        (loop_present as in `loop_coin_weights`).  Block diagonal by vertex."""
         I = np.eye(self.D)
         args = () if loop_present is None else self.loop_coin_weights(loop_present)
         return np.column_stack([self.coin(I[:, j], *args) for j in range(self.D)])
 
     def oracle_matrix(self):
+        """The dense (D, D) matrix of R: diagonal, -1 on the local components of w
+        and +1 elsewhere; the identity when oracle_on is False."""
         if not self.oracle_on:
             return np.eye(self.D)
         return np.diag(np.where(self.marked_mask, -1.0, 1.0))
 
     # --- engine 1: state-vector Monte Carlo ---
     def run_mc(self, p, T, rng, p_loop=0.0, norm_every=1000, norm_tol=1e-9):
-        """One run of T steps; returns P_t after every step."""
+        """One Monte Carlo run: T steps, with noise freshly drawn at each one.
+
+        p : float, the probability that an edge is broken (drawn per edge, per
+        step).  T : int, the number of steps.  rng : a numpy Generator, e.g.
+        `numpy.random.default_rng(seed)`; run r of a point uses seed + r.
+        p_loop : float, the probability that a vertex's loop is absent for a
+        step; 0 skips that draw entirely.
+
+        Returns a (T,) float array of P_t, one entry per step, read after the
+        shift.  Raises RuntimeError if the norm drifts from 1 by more than
+        norm_tol, checked every norm_every steps."""
         psi = self.psi0()
         P = np.empty(T)
         for t in range(T):
@@ -155,8 +236,31 @@ class ArcGraph:
             M = (1 - p) * M[big, :] + p * M
         return M
 
+    #: Section 6.2.5 forbids the dense channel past this dimension: the
+    #: superoperator is D^2 x D^2, quartic in D (D = 80 is already 328 MB).
+    MAX_DENSE_D = 100
+
+    def _check_dense(self, what):
+        """Refuse to build a superoperator the spec rules out, with the size."""
+        if self.D > self.MAX_DENSE_D:
+            raise ValueError(
+                f'{what} would build a {self.D ** 2} x {self.D ** 2} matrix '
+                f'({(self.D ** 2) ** 2 * 8 / 1e9:.3g} GB) for D = {self.D}; '
+                f'agent-spec.md Section 6.2.5 forbids the dense channel past '
+                f'D = {self.MAX_DENSE_D}. Use the Monte Carlo engine, or the '
+                f'closed form in src/attract.py, for a graph this size.')
+
     def channel_superop(self, p):
-        """Phi = E_K[U_K (x) U_K] on row-major vec(rho), dense D^2 x D^2, real."""
+        """The exact percolation-averaged channel Phi = E_K[U_K (x) U_K].
+
+        Acts on row-major vec(rho), under vec(A rho B^T) = (A (x) B) vec(rho).
+        Built from M0 = C R (the all-broken step, where S is the identity) by
+        mixing one edge in at a time; the edge factors commute, so their order
+        does not matter.
+
+        p : float, the edge-failure probability.  Returns a dense (D^2, D^2) real
+        array -- 328 MB at D = 80.  Raises ValueError for D > MAX_DENSE_D."""
+        self._check_dense('channel_superop')
         CR = self.unitary(np.zeros(self.E, dtype=bool))   # S = I, so this is C R
         return self._apply_edge_factors(np.kron(CR, CR), p)
 
@@ -166,7 +270,13 @@ class ArcGraph:
         E[C (x) C] has blocks E[C_v] (x) E[C_u] for u != v and
         (1 - p_loop) C_v (x) C_v + p_loop C_v' (x) C_v' for u = v, where C_v' is
         the coin with the loop of v absent; then Phi = E[S (x) S] E[C (x) C] (R (x) R).
+
+        p, p_loop : floats, the edge- and loop-failure probabilities.  Returns a
+        dense (D^2, D^2) real array; at p_loop = 0 it reproduces
+        `channel_superop` exactly (check C12).  Raises ValueError for
+        D > MAX_DENSE_D.
         """
+        self._check_dense('loop_channel_superop')
         D = self.D
         C0 = self.coin_matrix()
         present = np.ones(self.N, dtype=bool)
@@ -195,13 +305,21 @@ class ArcGraph:
         return self._apply_edge_factors(M, p)
 
     def _diag_index(self):
+        """Row-major positions of rho's diagonal within vec(rho)."""
         return np.arange(self.D) * self.D + np.arange(self.D)
 
     def success_from_vec(self, r):
+        """P_t read off a vectorised density matrix r = vec(rho), as a float."""
         return float(np.sum(r[self._diag_index()][self.marked_mask]))
 
     def exact_dynamics(self, p, T, Phi=None):
-        """Iterate the exact averaged channel; returns P_t per step."""
+        """Iterate the averaged channel from rho0, reading P_t at every step.
+
+        p : float, the edge-failure probability.  T : int, the number of steps.
+        Phi : a channel already built, to save rebuilding it.  Returns a (T,)
+        float array.  One (D^2, D^2) matrix-vector product per step, so this is
+        for small graphs and short runs; `exact_limit` is the way to the
+        stationary regime."""
         if Phi is None:
             Phi = self.channel_superop(p)
         psi0 = self.psi0()
@@ -213,7 +331,15 @@ class ArcGraph:
         return out
 
     def exact_limit(self, Phi, nsq=16):
-        """P at even and at odd steps after applying Phi^(2^nsq) to vec(rho0)."""
+        """The long-time limit, by repeated squaring rather than iteration.
+
+        Phi is squared nsq times, giving Phi^(2^nsq) -- 65536 steps by default --
+        and applied to vec(rho0).  The asymptotic state is period-2 in general
+        while the vertex distribution is not (check C9), so P is read at that
+        even step and again after one further application of Phi.
+
+        Returns the pair (P_even, P_odd) of floats, which agree to about 1e-15 on
+        every T1 row.  Costs nsq dense (D^2, D^2) products, about 24 s at D = 80."""
         M = Phi.copy()
         for _ in range(nsq):
             M = M @ M
@@ -225,19 +351,28 @@ class ArcGraph:
 
 
 # ---------- graph builders ----------
+# Each builder returns a networkx graph whose node objects are what `ArcGraph`
+# expects as `marked`: an int for the cycle and the path, (x, y) for the torus,
+# a tuple of bits for the hypercube.
+
 def cycle(n):
+    """The n-cycle; N = n, marked vertex 0 by convention."""
     return nx.cycle_graph(n)
 
 
 def torus2d(L):
+    """The L x L torus (periodic square lattice); N = L^2, degree 4,
+    marked vertex (L//2, L//2) by convention."""
     return nx.grid_2d_graph(L, L, periodic=True)
 
 
 def hypercube(n):
+    """The n-cube; N = 2^n, degree n, marked vertex the all-zeros tuple."""
     return nx.hypercube_graph(n)
 
 
 def path4():
+    """The path 0-1-2-3, an irregular graph; marked at vertex 1 in T1."""
     return nx.path_graph(4)
 
 
