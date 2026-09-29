@@ -14,6 +14,9 @@ agent-spec.md:
   - a broken edge leaves both its arcs alone; the loop never moves;
   - the coin vector at v is (1, ..., 1, sqrt(ell_v)), the loop last.
 
+notebooks/explainer.ipynb works the indexing, one Monte Carlo step and the channel
+construction below through by hand, on graphs small enough to check by eye.
+
 No plotting here.
 """
 import numpy as np
@@ -74,17 +77,27 @@ class ArcGraph:
         self.edges = [(idx[u], idx[v]) for u, v in G.edges()]
         self.E = E = len(self.edges)
         self.D = D = 2 * E + N
+        # Both index arrays, written out straight from the convention: edge e = (u, v)
+        # owns arc 2e = u->v, which belongs to u and which the shift swaps with arc
+        # 2e+1 = v->u, belonging to v.  On the triangle with a pendant, whose edges
+        # come in the order [(0, 1), (0, 2), (1, 2), (2, 3)]:
+        #
+        #   index      0     1     2     3     4     5     6     7    8   9  10  11
+        #   component 0->1  1->0  0->2  2->0  1->2  2->1  2->3  3->2   loops 0, 1, 2, 3
+        #   vertex     0     1     0     2     1     2     2     3    0   1   2   3
+        #   partner    1     0     3     2     5     4     7     6    8   9  10  11
+        #
+        # Section 2 of notebooks/explainer.ipynb works that table out by hand.  This
+        # runs once per graph, so the plain loop costs nothing.
         av = np.empty(D, dtype=int)
+        partner = np.empty(D, dtype=int)
         for e, (u, v) in enumerate(self.edges):
-            av[2 * e] = u
-            av[2 * e + 1] = v
-        av[2 * E:] = np.arange(N)
+            av[2 * e], av[2 * e + 1] = u, v
+            partner[2 * e], partner[2 * e + 1] = 2 * e + 1, 2 * e
+        for v in range(N):
+            av[2 * E + v] = v
+            partner[2 * E + v] = 2 * E + v      # a loop is its own partner: it never moves
         self.arc_vertex = av
-        # the partner of arc 2e is 2e+1 and vice versa; a loop is its own partner,
-        # which np.arange already gives for the indices from 2E on
-        partner = np.arange(D)
-        partner[0:2 * E:2] = np.arange(1, 2 * E, 2)
-        partner[1:2 * E:2] = np.arange(0, 2 * E, 2)
         self.partner = partner
         self.deg = np.bincount(av[:2 * E], minlength=N).astype(float)
         if np.isscalar(ell):
