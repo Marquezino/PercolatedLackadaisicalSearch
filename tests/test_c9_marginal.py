@@ -1,7 +1,23 @@
 """C9: on the 3x3 torus at p = 0.3, starting from the basis vector of arc index 0,
 the asymptotic state still moves from step to step while the vertex distribution
 does not: after Phi^(2^16) the state differs by more than 1e-3 in Frobenius norm
-between consecutive steps and the vertex distribution by less than 1e-10."""
+between consecutive steps and the vertex distribution by less than 1e-10.
+
+Why it exists: it justifies how the spec reads a long-time limit at all.  The
+asymptotic state of the averaged channel is period-2 -- rho keeps alternating
+forever -- while the vertex distribution, which is all P_t depends on, settles.
+That is why "exact limit" in Section 3 means P at an even step and at an odd step,
+both reported, rather than a single converged number.  Starting from a single arc
+rather than psi0 is deliberate: a state with no symmetry left makes the
+alternation visible instead of accidentally symmetric.  The check catches a
+`success_from_vec` that reads the wrong entries out of vec(rho), and an
+`exact_limit` that quietly assumes rho itself converges.
+
+If it goes red, either the period-2 structure the spec assumes is not there -- in
+which case reporting even and odd limits is not enough and the register's
+P_exact column is ill-defined -- or the diagonal of rho is being read wrongly,
+which would corrupt every exact number in T1.
+"""
 import unittest
 
 import numpy as np

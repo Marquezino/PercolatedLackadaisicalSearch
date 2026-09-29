@@ -1,4 +1,19 @@
-"""C1: U_K orthogonal for five random K on the 3x3 torus, to 1e-12."""
+"""C1: U_K orthogonal for five random K on the 3x3 torus, to 1e-12.
+
+Why it exists: one step must be an orthogonal map, and the three cheapest ways to
+get that wrong all survive casual reading -- a coin built as 2|s><s| with |s>
+left unnormalised, a shift that copies one arc onto its partner instead of
+swapping the two, and a loop dragged along by the shift.  Any of them leaks or
+creates norm.
+
+If it goes red the walk is not a walk: the norm drifts, `run_mc` will start
+raising on its norm guard, and every P_t, plateau and peak downstream is
+meaningless.
+
+What it cannot see: the order of oracle, coin and shift, nor which vertex is
+marked.  Any composition of a permutation, a reflection and a sign flip is
+orthogonal, whatever the order.  Only C4 sees the order.
+"""
 import unittest
 
 import numpy as np

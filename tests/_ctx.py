@@ -1,5 +1,8 @@
 """Shared test context: make the repository root importable and hold the
-graphs and parameters that Section 7 names."""
+graphs and parameters that Section 7 names.
+
+This file holds no check, so unlike every test_c*.py it carries no rationale
+paragraph (agent-spec.md Section 15)."""
 import os
 import sys
 
