@@ -2,10 +2,12 @@
 read-only into pubrepo/) step by step on the 16x16 torus with identical broken-link
 masks: ell = 4/N, p = 0.05, 300 steps, one run, to 1e-12.
 
-Why it exists: this is the only check that can fail against something outside
-this repository's own arithmetic -- it replays the published implementation step
-by step on identical broken-link masks -- and the only one that can see the order
-of oracle, coin and shift.  C1 and C2 hold for any order, and at p = 1 psi0 is
+Why it exists: it replays the published implementation step by step on identical
+broken-link masks, and it is the only check of any kind that can see the order of
+oracle, coin and shift.  It is also one of the two whose expected values come
+from outside this repository -- C6 is the other, from published attractor counts
+-- and the only one that compares against an external implementation rather than
+against published numbers.  C1 and C2 hold for any order, and at p = 1 psi0 is
 already the coin's fixed point, so C3 cannot see it either.  It therefore also
 pins every convention the two codes could disagree about: the arc indexing, the
 direction of the flip-flop shift, where the loop weight enters the coin, and what

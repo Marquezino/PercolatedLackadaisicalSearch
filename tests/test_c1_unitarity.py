@@ -1,18 +1,20 @@
 """C1: U_K orthogonal for five random K on the 3x3 torus, to 1e-12.
 
-Why it exists: one step must be an orthogonal map, and the three cheapest ways to
-get that wrong all survive casual reading -- a coin built as 2|s><s| with |s>
-left unnormalised, a shift that copies one arc onto its partner instead of
-swapping the two, and a loop dragged along by the shift.  Any of them leaks or
-creates norm.
+Why it exists: one step must be an orthogonal map, and the cheapest ways to get
+that wrong survive casual reading -- a coin built as 2|s><s| with |s> left
+unnormalised, a coin normalised by d_v instead of d_v + ell_v, and a shift that
+copies one arc onto its partner instead of swapping the two.  Each of those
+leaks or creates norm, and this check is what notices.
 
 If it goes red the walk is not a walk: the norm drifts, `run_mc` will start
 raising on its norm guard, and every P_t, plateau and peak downstream is
 meaningless.
 
-What it cannot see: the order of oracle, coin and shift, nor which vertex is
-marked.  Any composition of a permutation, a reflection and a sign flip is
-orthogonal, whatever the order.  Only C4 sees the order.
+What it cannot see: anything that is wrong but still orthogonal.  The order of
+oracle, coin and shift is invisible here, since any composition of a permutation,
+a reflection and a sign flip is orthogonal whatever the order; so is the choice
+of marked vertex; and so is a shift that drags the loops around a cycle of its
+own, which is a permutation like any other.  Only C4 sees the order.
 """
 import unittest
 

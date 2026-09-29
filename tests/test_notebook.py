@@ -15,6 +15,12 @@ function, a cell that depends on state left by a cell above it that was since
 moved), or it executes but its hand-written twin of `src/` has drifted from
 `src/`.  The assertion messages below say which.
 
+Each of the three numbers it reads back is produced by the notebook's own slow
+code -- the explicit vertex-by-vertex step, the brute-force channel, the
+hand-written T+ vector -- and never copied from the `src/` function it is
+compared against.  That is what makes the comparison capable of failing: a
+regression inside `src/` moves one side only.
+
 This is NOT one of the Section 7 checks: it carries no C number, and Section 7's
 "no number is believed while any test is red" does not rest on it.  It compares
 the notebook against `src/` at 1e-3, the tolerance Section 15 fixes for it --
@@ -108,11 +114,19 @@ class TestNotebook(unittest.TestCase):
                                    'longer agrees with src.lqw.channel_superop')
 
     def test_closed_form(self):
-        """The notebook's closed form agrees with src.attract.closed_form."""
+        """The notebook's hand-written T+ vector gives src.attract's first term,
+        and its brute-force channel limit lands on src.attract's closed form."""
         A = ArcGraph(cycle(4), 0, CYCLE_ELL)
-        self.assertAlmostEqual(self.res['P_closed'], closed_form(A)['P'], delta=TOL,
-                               msg='the notebook\'s closed form no longer agrees '
-                                   'with src.attract.closed_form')
+        cf = closed_form(A)
+        self.assertAlmostEqual(self.res['t1_hand'], cf['t1'], delta=TOL,
+                               msg='the T+ vector the notebook writes down by hand no '
+                                   'longer gives the first term src.attract.closed_form '
+                                   'computes from its own basis')
+        # the two independent routes to the same number: the notebook's sum over all
+        # 2^|E| configurations, against the closed form of src/ -- no shared code
+        self.assertAlmostEqual(self.res['channel_limit'], cf['P'], delta=TOL,
+                               msg='the notebook\'s brute-force channel limit no longer '
+                                   'agrees with src.attract.closed_form')
 
 
 if __name__ == '__main__':

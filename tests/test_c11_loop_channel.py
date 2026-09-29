@@ -2,9 +2,10 @@
 The fixed points number 1 + dim T_free^2 with dim T_free = 6 and 14; the exact
 limits are 5/39 and 5/66, and are the same at p_loop = 0.02.
 
-Why it exists: it is the only check on the loop-failure dynamics, and that
-dynamics has no external falsifier -- the published code has no loop-failure path
--- so this is where the whole of S3 rests.  It exercises three separate things
+Why it exists: it is the only check on the loop-failure dynamics at a nonzero
+rate -- C12 exercises the same construction, but only at p_loop = 0, where no
+loop ever fails -- and that dynamics has no external falsifier, the published
+code having no loop-failure path, so this is where the whole of S3 rests.  It exercises three separate things
 at once: the correlated same-vertex blocks of E[C (x) C] (a plain
 kron(E[C], E[C]) is wrong on the diagonal, because one draw decides both slots
 there, and the limits below come out wrong if that is missed), the coin with a

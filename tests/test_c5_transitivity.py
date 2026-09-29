@@ -9,9 +9,9 @@ arrays built from `list(G.nodes())`.  Mixing a node label (a tuple, for a torus)
 with that index, or masking the wrong components, changes the answer here and
 nowhere obvious.
 
-If it goes red, the subspace machinery depends on labelling, so T1's torus rows,
-C7 and C8 are accidents of the particular marking (L//2, L//2) rather than
-properties of the graph.
+If it goes red, the subspace machinery depends on labelling, so T1's torus rows
+and C7 -- everything computed at the marking (L//2, L//2) -- are accidents of
+that choice rather than properties of the graph.
 """
 import unittest
 

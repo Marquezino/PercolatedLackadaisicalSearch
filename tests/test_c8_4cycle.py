@@ -11,8 +11,12 @@ belongs, or imposes orthogonality at the wrong vertex, has the right dimension
 and the wrong answer.  The second assertion, t1 = 9/49, does the same for the
 first term of the closed form.
 
-If it goes red, `trapped` is wrong and the t1 and t2 columns of T1, and the
-closed-form curves of F1, are wrong with it.
+If it goes red, which of the two methods failed says what is wrong.
+`test_tplus_vector` is about `trapped`: the T+ basis itself, and with it the t1
+column of T1 and the closed-form curves of F1.  `test_first_term` is about
+`closed_form`: the vector can be right while the projection of rho0 onto it, or
+the trace against Pi_w, is not.  Neither says anything about T-, which C10 and
+C11 cover.
 
 Where its numbers come from: they are Section 7 literals, though unusually for
 this suite they are also derivable with pen and paper -- section 6 of

@@ -9,9 +9,11 @@ forever -- while the vertex distribution, which is all P_t depends on, settles.
 That is why "exact limit" in Section 3 means P at an even step and at an odd step,
 both reported, rather than a single converged number.  Starting from a single arc
 rather than psi0 is deliberate: a state with no symmetry left makes the
-alternation visible instead of accidentally symmetric.  The check catches a
-`success_from_vec` that reads the wrong entries out of vec(rho), and an
-`exact_limit` that quietly assumes rho itself converges.
+alternation visible instead of accidentally symmetric.  The check does not call
+`success_from_vec` or `exact_limit` -- it extracts the diagonal and squares the
+channel itself, on a state neither method would accept -- so it cannot catch a
+regression inside them.  What it establishes is the premise both of them rest
+on: that the vertex marginal settles while rho does not.
 
 If it goes red, either the period-2 structure the spec assumes is not there -- in
 which case reporting even and odd limits is not enough and the register's
