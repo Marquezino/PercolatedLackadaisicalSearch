@@ -1,5 +1,22 @@
 """C10: dim T- = |E| - d_w + 1 and dim T+ = the number of components of G - w,
-on P4 under both markings, the 4-cycle, the 3x3 torus and the two-triangles graph."""
+on P4 under both markings, the 4-cycle, the 3x3 torus and the two-triangles graph.
+
+Why it exists: it is the only check whose expected value is derived inside the
+test rather than quoted -- dim T+ is computed as the number of connected
+components of G - w, straight from the graph with networkx, by a route that
+shares no code with the subspace construction it is checking.  (The other half,
+dim T- = |E| - d_w + 1, is a literal formula, not an independent derivation.)
+Both dimensions are what the constraint bookkeeping gets wrong: imposing
+proportionality at the marked vertex as well, forgetting that "proportional"
+includes the zero vector, or an SVD tolerance far enough off to lose or gain a
+singular value all show up as a dimension off by one.  The markings are chosen so
+that G - w is sometimes connected and sometimes not, which is what makes the
+component count say anything.
+
+If it goes red, T+ or T- has the wrong dimension, so t1, t2 and dim(rest) in the
+closed form are all wrong, and T1's prediction column dim T+^2 + dim T-^2 + 1
+would stop matching the fixed-point count.
+"""
 import unittest
 
 import networkx as nx
