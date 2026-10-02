@@ -5,6 +5,7 @@ are Sections 6.3, 6.4 and 6.5.  Adapted from verification-code/lqw.py.
 No plotting here.
 """
 import numpy as np
+import scipy.linalg
 
 # Three separate tolerances, each fixed by agent-spec.md, not one reused value:
 # 6.3 null space 1e-10 (here), 6.4 attractor count 1e-7 (attractor_dims),
@@ -20,7 +21,15 @@ def _null_space(A, rtol=SVD_RTOL):
     columns span {x : A x = 0}; k = 0 gives a (n, 0) array, not an error."""
     if A.shape[0] == 0:
         return np.eye(A.shape[1])
-    u, s, vt = np.linalg.svd(A)
+    try:
+        u, s, vt = np.linalg.svd(A)
+    except np.linalg.LinAlgError:
+        # numpy's SVD (LAPACK gesdd) can fail to converge on a well-conditioned
+        # matrix: it does on the 10-cube's T- constraints at beta = 1/4.  The
+        # older gesvd algorithm is the same factorisation, slower but robust.
+        # It is not used throughout because on the 10-cube's T+ constraints it
+        # takes 266 s against 72 s; where both converge they agree to 1e-14.
+        u, s, vt = scipy.linalg.svd(A, lapack_driver='gesvd')
     tol = rtol * max(1.0, s.max() if s.size else 1.0)
     rank = int(np.sum(s > tol))
     return vt[rank:].T
