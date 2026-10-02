@@ -11,3 +11,4 @@
 - Tables and figures are generated, never typed, and each writes its provenance sidecar to `out/`. Raw data in `data/raw/` is never edited by hand.
 - `roadmap.md` and `progress.md` are untracked and private: never commit them, never quote them in commit messages or in code comments.
 - `matplotlib` defaults only. No styling beyond units, labels and scale.
+- Superpowers plugin: use only `test-driven-development`, `verification-before-completion` and `systematic-debugging`, and only where they agree with this file. Never use `brainstorming`, `writing-plans`, `executing-plans`, `subagent-driven-development`, `dispatching-parallel-agents`, `using-git-worktrees` or `finishing-a-development-branch`; no `docs/superpowers/` files. This file wins any conflict.
