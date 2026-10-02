@@ -85,6 +85,15 @@ def git_commit():
     return head + '-dirty' if changes else head
 
 
+def save(path, **arrays):
+    """Write a compressed .npz to path, atomically: it is written under a temporary
+    name and renamed only once complete.  The parts skip files that already exist,
+    so a file truncated by an interrupted write would otherwise never be redone."""
+    tmp = path[:-len('.npz')] + '.tmp.npz'   # np.savez adds .npz if it is missing
+    np.savez_compressed(tmp, **arrays)
+    os.replace(tmp, path)
+
+
 def mc_path(p_loop, r):
     return os.path.join(RAW, f'ploop{p_loop:g}_r{r}.npz')
 
@@ -101,10 +110,8 @@ def run_mc():
                 continue
             t0 = time.time()
             P_t = A.run_mc(P, T, np.random.default_rng(SEED + r), p_loop=p_loop)
-            # Compressed: float64 P_t of 30000 steps is 240 kB per run uncompressed.
-            np.savez_compressed(path, P_t=P_t, graph='torus16', beta=BETA,
-                                ell=A.ell_v[0], p=P, p_loop=p_loop, T=T, run=r,
-                                seed=SEED + r, commit=commit, host=host)
+            save(path, P_t=P_t, graph='torus16', beta=BETA, ell=A.ell_v[0], p=P,
+                 p_loop=p_loop, T=T, run=r, seed=SEED + r, commit=commit, host=host)
             print(f'p_loop={p_loop:g} run {r}: plateau={tail_mean(P_t):.5f}'
                   f'  [{time.time() - t0:.1f}s]', flush=True)
 
@@ -114,8 +121,8 @@ def run_exact():
     if os.path.exists(EXACT):
         return
     lf = loop_closed_form(walk())
-    np.savez(EXACT, P=lf['P'], dimTfree=lf['dimTfree'], overlap=lf['overlap'],
-             graph='torus16', beta=BETA, commit=git_commit(), host=socket.gethostname())
+    save(EXACT, P=lf['P'], dimTfree=lf['dimTfree'], overlap=lf['overlap'],
+         graph='torus16', beta=BETA, commit=git_commit(), host=socket.gethostname())
     print(f'exact loop-failure limit: P_loop={lf["P"]:.6f}, dim T_free={lf["dimTfree"]}')
 
 
