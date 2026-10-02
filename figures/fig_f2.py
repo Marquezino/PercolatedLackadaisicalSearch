@@ -44,7 +44,10 @@ def main():
     ax.set_xticks([ZERO_AT, 1e-4, 1e-3, 1e-2, 1e-1],
                   labels=['0', r'$10^{-4}$', r'$10^{-3}$', r'$10^{-2}$', r'$10^{-1}$'])
     ax.minorticks_off()
-    ax.set_ylim(0, 0.8)
+    # Log scale: on a linear 0-0.8 axis the two reference lines, near 0.004,
+    # merge with the horizontal axis.
+    ax.set_yscale('log')
+    ax.set_ylim(1e-3, 1)
     ax.set_xlabel(r'loop-failure rate $p_{\mathrm{loop}}$ (per vertex per step)')
     ax.set_ylabel('success probability')
     ax.legend(loc='center left')
