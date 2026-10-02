@@ -72,12 +72,17 @@ def walk(name, beta):
 
 
 def git_commit():
-    """The commit the code ran at, with '-dirty' if the tree had local changes."""
+    """The commit the code ran at, with '-dirty' if src/ or scripts/ differ from it.
+    `git describe --dirty` alone misses files git does not track yet, such as a
+    new script, so `git status` is asked about those two directories as well."""
     try:
-        return subprocess.run(['git', 'describe', '--always', '--dirty', '--abbrev=40'],
-                              check=True, capture_output=True, text=True).stdout.strip()
+        head = subprocess.run(['git', 'rev-parse', 'HEAD'], check=True,
+                              capture_output=True, text=True).stdout.strip()
+        changes = subprocess.run(['git', 'status', '--porcelain', '--', 'src', 'scripts'],
+                                 check=True, capture_output=True, text=True).stdout.strip()
     except (subprocess.CalledProcessError, OSError):
         return 'unknown'
+    return head + '-dirty' if changes else head
 
 
 def mc_path(name, beta, r):
@@ -161,14 +166,9 @@ def aggregate():
                 rows.append(dict(graph=name, kind='curve', beta=float(f['beta']),
                                  plateau='', se='', exact=float(f['P']), z='', runs=''))
 
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    with open(OUT, 'w', newline='') as fh:
-        writer = csv.DictWriter(fh, fieldnames=list(rows[0]))
-        writer.writeheader()
-        writer.writerows(rows)
-    print('wrote', OUT)
-
     # The S2 acceptance test: every Monte Carlo point within 3 SE of the exact value.
+    # If any point fails, f1.csv is not written and the script exits with an error,
+    # so that `make f1` stops instead of drawing a figure that fails the task.
     failures = 0
     for row in rows:
         if row['kind'] != 'mc':
@@ -178,6 +178,17 @@ def aggregate():
         print(f"{row['graph']:<5} beta={row['beta']:<6g} plateau={row['plateau']:.5f}"
               f" +- {row['se']:.5f}  exact={row['exact']:.6f}  z={row['z']:+.2f}{flag}")
     print(f'{failures} point(s) outside 3 SE')
+    if failures:
+        if os.path.exists(OUT):
+            os.remove(OUT)
+        sys.exit(f'S2 acceptance failed: {OUT} not written')
+
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    with open(OUT, 'w', newline='') as fh:
+        writer = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    print('wrote', OUT)
 
 
 def main():
