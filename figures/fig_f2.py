@@ -1,0 +1,77 @@
+"""F2: render data/proc/f2.csv as out/f2.pdf, with out/f2.provenance.txt.
+
+Coherent peak and plateau against the loop-failure rate p_loop on the 16x16
+torus, with the uniform level 1/N and the exact loop-failure limit.
+Drawing only; the numbers come from scripts/run_s3.py.
+"""
+import csv
+import glob
+import os
+import subprocess
+
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+import numpy as np
+
+SRC = os.path.join('data', 'proc', 'f2.csv')
+OUT = os.path.join('out', 'f2.pdf')
+OUT_PROV = os.path.join('out', 'f2.provenance.txt')
+# p_loop = 0 has no place on a log axis; it is drawn at this x, below the
+# smallest nonzero p_loop (1e-4), and its tick is labelled "0".
+ZERO_AT = 3e-5
+
+
+def main():
+    with open(SRC, newline='') as fh:
+        rows = list(csv.DictReader(fh))
+    p_loop = np.array([float(r['p_loop']) for r in rows])
+    x = np.where(p_loop == 0, ZERO_AT, p_loop)
+
+    def col(key):
+        return np.array([float(r[key]) for r in rows])
+
+    fig, ax = plt.subplots()
+    ax.errorbar(x, col('peak'), yerr=col('peak_se'), fmt='o',
+                label='coherent peak (bootstrap error)')
+    ax.errorbar(x, col('plateau'), yerr=col('plateau_se'), fmt='s',
+                label='plateau (standard error)')
+    ax.axhline(col('uniform')[0], linestyle=':', color='gray', label='uniform level 1/256')
+    ax.axhline(col('exact_loop')[0], linestyle='--', color='black',
+               label='loop-failure exact limit')
+    ax.set_xscale('log')
+    ax.set_xlim(2e-5, 0.15)
+    ax.set_xticks([ZERO_AT, 1e-4, 1e-3, 1e-2, 1e-1],
+                  labels=['0', r'$10^{-4}$', r'$10^{-3}$', r'$10^{-2}$', r'$10^{-1}$'])
+    ax.minorticks_off()
+    ax.set_ylim(0, 0.8)
+    ax.set_xlabel(r'loop-failure rate $p_{\mathrm{loop}}$ (per vertex per step)')
+    ax.set_ylabel('success probability')
+    ax.legend(loc='center left')
+    os.makedirs('out', exist_ok=True)
+    fig.savefig(OUT)
+
+    raw_commits = set()
+    for path in glob.glob(os.path.join('data', 'raw', 's3', '*.npz')):
+        with np.load(path) as f:
+            raw_commits.add(str(f['commit']))
+    head = subprocess.run(['git', 'describe', '--always', '--dirty', '--abbrev=40'],
+                          capture_output=True, text=True).stdout.strip() or 'unknown'
+    with open(OUT_PROV, 'w') as fh:
+        fh.write('artifact: F2\n')
+        fh.write('scripts: scripts/run_s3.py (compute), figures/fig_f2.py (render)\n')
+        fh.write(f'data file: {SRC}, from data/raw/s3/\n')
+        fh.write('Monte Carlo: 16x16 torus, beta = 1, p = 0.01, 32 runs per point, '
+                 'T = 30000 for p_loop >= 1e-3 and 6000 otherwise\n')
+        fh.write('plateau = mean of the last 10% of steps, standard error over runs (ddof = 1)\n')
+        fh.write('coherent peak = max over the first 256 steps of the run-averaged P_t; '
+                 'error = std over 300 bootstrap resamples of the runs, default_rng(12345) per point\n')
+        fh.write('seeds: base 12345; run r of every point uses 12345 + r\n')
+        fh.write('exact limit: loop-failure closed form, Section 6.3\n')
+        fh.write(f'raw data computed at commit(s): {", ".join(sorted(raw_commits))}\n')
+        fh.write(f'rendered at commit: {head}\n')
+    print('wrote', OUT, OUT_PROV)
+
+
+if __name__ == '__main__':
+    main()
