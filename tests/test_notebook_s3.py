@@ -74,10 +74,17 @@ class TestS3Notebook(unittest.TestCase):
                              'longer matches dim T_free from src.attract.t_free')
 
     def test_loop_limit(self):
-        """(d_w + 1)/(D - m) with the notebook's own count m on the 16x16 torus is
-        the stored exact loop-failure limit."""
+        """The notebook's own count m on the 16x16 torus is the stored dim T_free,
+        exactly, and (d_w + 1)/(D - m) is the stored exact loop-failure limit.
+        The count is compared first and exactly: at 1e-3 the limit alone would
+        pass even with m = 0, since 5/1280 and 5/1026 differ by only 9.7e-4."""
         with np.load(EXACT) as f:
             exact = float(f['P'])
+            dim_free = int(f['dimTfree'])
+        self.assertEqual(self.res['free_count_16'], dim_free,
+                         msg='the notebook\'s count of states every step negates on the '
+                             '16x16 torus no longer matches dim T_free in '
+                             'data/raw/s3/exact_loop.npz')
         self.assertAlmostEqual(self.res['loop_limit_16'], exact, delta=TOL,
                                msg='the notebook\'s loop-failure limit no longer agrees '
                                    'with data/raw/s3/exact_loop.npz')
