@@ -85,6 +85,16 @@ def git_commit():
     return head + '-dirty' if changes else head
 
 
+def save(path, **arrays):
+    """Write a .npz to path, atomically: it is written under a temporary name and
+    renamed only once complete.  The parts skip files that already exist, so a
+    file truncated by an interrupted write would otherwise never be redone.
+    Uncompressed, like the files already in data/raw/s2/."""
+    tmp = path[:-len('.npz')] + '.tmp.npz'   # np.savez adds .npz if it is missing
+    np.savez(tmp, **arrays)
+    os.replace(tmp, path)
+
+
 def mc_path(name, beta, r):
     return os.path.join(RAW, f'{name}_b{beta:g}_r{r}.npz')
 
@@ -107,8 +117,8 @@ def run_mc():
                     continue
                 t0 = time.time()
                 P_t = A.run_mc(P, T, np.random.default_rng(SEED + r))
-                np.savez(path, P_t=P_t, graph=name, beta=beta, ell=A.ell_v[0],
-                         p=P, T=T, run=r, seed=SEED + r, commit=commit, host=host)
+                save(path, P_t=P_t, graph=name, beta=beta, ell=A.ell_v[0],
+                     p=P, T=T, run=r, seed=SEED + r, commit=commit, host=host)
                 print(f'{name} beta={beta:g} run {r}: plateau={tail_mean(P_t):.5f}'
                       f'  [{time.time() - t0:.1f}s]', flush=True)
 
@@ -119,7 +129,7 @@ def exact_one(job):
     name, beta, path = job
     t0 = time.time()
     cf = closed_form(walk(name, beta))
-    np.savez(path, P=cf['P'], t1=cf['t1'], t2=cf['t2'], t3=cf['t3'],
+    save(path, P=cf['P'], t1=cf['t1'], t2=cf['t2'], t3=cf['t3'],
              dimTp=cf['dimTp'], dimTm=cf['dimTm'], dimrest=cf['dimrest'],
              graph=name, beta=beta, commit=git_commit(), host=socket.gethostname())
     return f'{name} beta={beta:.6g}: P={cf["P"]:.6f}  [{time.time() - t0:.0f}s]'

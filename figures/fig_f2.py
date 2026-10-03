@@ -69,7 +69,8 @@ def main():
         fh.write('plateau = mean of the last 10% of steps, standard error over runs (ddof = 1)\n')
         fh.write('coherent peak = max over the first 256 steps of the run-averaged P_t; '
                  'error = std over 300 bootstrap resamples of the runs, default_rng(12345) per point\n')
-        fh.write('seeds: base 12345; run r of every point uses 12345 + r\n')
+        fh.write('seeds: base 12345; run r of every point draws its edges from 12345 + r '
+                 'and its loop failures from [12345 + r, 1]\n')
         fh.write('exact limit: loop-failure closed form, Section 6.3\n')
         fh.write(f'raw data computed at commit(s): {", ".join(sorted(raw_commits))}\n')
         fh.write(f'rendered at commit: {head}\n')
