@@ -92,7 +92,7 @@ Noiseless time average: with U = U_E (all edges intact) and Q_k the projectors o
 | Loop weight on regular graphs | ℓ = β d/N |
 | Loop weight on irregular graphs | ℓ_v = d_v/N |
 | Noise rate p | probability that an edge is broken; drawn as `rng.random(|E|) < p`, so p = 1 breaks every edge |
-| Random numbers | `numpy.random.default_rng(seed)`; run r of a point uses seed + r |
+| Random numbers | `numpy.random.default_rng(seed)`; run r of a point uses seed + r. The edge draws of run r come from `default_rng(seed + r)`; the loop draws (S3 only) from a second generator, `default_rng([seed + r, 1])`, so that run r sees the same broken edges at every p_loop, p_loop = 0 included (amended for S3c) |
 | Standard error | over independent runs; for the coherent peak, the standard deviation of the peak over 300 bootstrap resamples of the runs |
 | Deferred artifacts | F3 and T4 are not built; Sections 6.6, 6.7 and their blocks in Section 10 are kept for a possible revision and are out of scope now |
 
@@ -130,6 +130,7 @@ Inherited from `verification-code/lqw.py`, which was matched to the published co
 | S2b | Explainer notebook for S2: `scripts/run_s2.py`, `figures/fig_f1.py` and the large-graph closed form; the four passages of Section 15.1 | P0 | `notebooks/s2_explainer.ipynb` | — | The notebook runs top to bottom from a clean kernel; `make test` green, its notebook check included |
 | S3 | Loop-failure sweep, 32 runs; exact limit for the 16×16 torus; draw F2 | P0 | F2 | — | `out/f2.pdf`; peak and plateau from the same runs; the p_loop = 0.1 point within 3 SE of the exact limit |
 | S3b | Explainer notebook for S3: `scripts/run_s3.py`, `figures/fig_f2.py`, the loop-failure coin and the loop-failure limit; the four passages of Section 15.1 | P0 | `notebooks/s3_explainer.ipynb` | — | The notebook runs top to bottom from a clean kernel; `make test` green, its notebook check included |
+| S3c | Draw loop failures from their own generator (Section 3, *Random numbers*; Section 6.1, step 6) so that every F2 point shares run r's edge history; write the S2 raw files atomically, as `run_s3.py` does; recompute the S3 runs with p_loop > 0 and redraw F2; update `s3_explainer.ipynb` to the new numbers | P0 | F2 (redrawn) | — | `make test` green, including two S3c checks in `tests/test_s3c.py`: a run at p_loop > 0 small enough that no loop fails reproduces the p_loop = 0 run exactly, and an interrupted S2 write leaves no file behind; every p_loop = 0 file in `data/raw/s2/` and `data/raw/s3/` unchanged; `out/f2.pdf` redrawn; the p_loop = 0.1 point within 3 SE of the exact limit |
 
 Every task runs the same four steps:
 
@@ -149,7 +150,7 @@ Work top down. Do not start S3 because S2 is blocked; report that S2 is blocked.
 3. Oracle: multiply the local components of w by −1.
 4. Coin: a_v = Σ_{local components of v} w ψ / n_v via `numpy.bincount(vertex, weights=w*ψ)`; set ψ ← 2 w a_{vertex} − ψ.
 5. Shift: draw intact = (`rng.random(|E|)` ≥ p); for every arc of an intact edge take the partner's value; leave the rest.
-6. Loop failure: draw present = (`rng.random(N)` ≥ p_loop); for absent loops set the weight entry to 0 and n_v to d_v in step 4 for that step only.
+6. Loop failure: draw present = (`rng_loop.random(N)` ≥ p_loop), from the second generator of Section 3, *Random numbers*, so the edge draws of step 5 do not depend on p_loop; for absent loops set the weight entry to 0 and n_v to d_v in step 4 for that step only.
 7. Record P_t after every step. Check the norm every 1000 steps; abort if it deviates from 1 by more than 1e-9.
 8. Plateau: mean of P_t over the last ⌊T/10⌋ steps; standard error over runs. Coherent peak: maximum over the coherent window of the run-averaged P_t; uncertainty by 300 bootstrap resamples of the runs.
 
@@ -229,7 +230,7 @@ src/lqw.py        model and both engines, adapted from verification-code/lqw.py.
 src/attract.py    subspaces, closed forms, counts, noiseless average, relaxation
 scripts/run_s1.py run_s2.py run_s3.py   one runnable script per task
 figures/tab_t1.py fig_f1.py fig_f2.py   one script per artifact
-tests/            the Section 7 checks, and the notebook checks of Section 15
+tests/            the Section 7 checks, the notebook checks of Section 15, and the S3c checks
 notebooks/explainer.ipynb   the readable walk-through of the model, the two engines and
                   the closed form. Hand-written, small instances, not an artifact. Tracked
 notebooks/s2_explainer.ipynb s3_explainer.ipynb   the same for S2 and S3 (Section 15.1). Tracked
