@@ -56,13 +56,14 @@ CYCLE_ELL = 0.5                                     # beta = 1 on the 4-cycle: e
 CHANNEL_P = 0.3                                     # the exact-channel noise rate of Section 4
 
 
-def run_notebook():
-    """Execute the notebook from a clean kernel; return the executed nbformat node."""
+def run_notebook(path=NOTEBOOK):
+    """Execute a notebook from a clean kernel; return the executed nbformat node.
+    The S2 and S3 notebook checks call it with their own path."""
     import nbformat
     from jupyter_client.manager import KernelManager
     from nbclient import NotebookClient
 
-    nb = nbformat.read(NOTEBOOK, as_version=4)
+    nb = nbformat.read(path, as_version=4)
     # The installed 'python3' kernelspec launches a bare `python` found on PATH,
     # which under `make test PYTHON=.venv/bin/python3` is not the interpreter
     # running this test and need not have numpy at all.  Point it at ourselves.
@@ -70,7 +71,7 @@ def run_notebook():
     km.kernel_spec.argv[0] = sys.executable
     client = NotebookClient(
         nb, km=km, timeout=600,
-        resources={'metadata': {'path': os.path.dirname(NOTEBOOK)}})
+        resources={'metadata': {'path': os.path.dirname(path)}})
     client.execute()
     return nb
 
