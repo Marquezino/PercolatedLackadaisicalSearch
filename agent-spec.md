@@ -127,7 +127,9 @@ Inherited from `verification-code/lqw.py`, which was matched to the published co
 | S1 | Adapt `verification-code/lqw.py` into `src/`; write every Section 7 check as a test; compute T1 | P0 | T1 | The published repository must be cloned into `pubrepo/` for check C4 (see Section 7) | `make test` green; `out/t1.tex` and `out/t1.csv` with all rows of Section 10 |
 | S1b | Explainer notebook for `src/lqw.py` and `src/attract.py`: the model, both engines and the closed form; with the arc-index simplification and the test rationales of Section 15 | P0 | `notebooks/explainer.ipynb` | — | The notebook runs top to bottom from a clean kernel; every check in `tests/` states why it exists; `make test` green, the notebook check included |
 | S2 | Monte Carlo collapse on the 16×16 torus and the 10-cube; exact closed form on both at the same β; draw F1 | P0 | F1 | — | `out/f1.pdf` from `data/proc/f1.csv`; every point within 3 SE of the exact value |
+| S2b | Explainer notebook for S2: `scripts/run_s2.py`, `figures/fig_f1.py` and the large-graph closed form; the four passages of Section 15.1 | P0 | `notebooks/s2_explainer.ipynb` | — | The notebook runs top to bottom from a clean kernel; `make test` green, its notebook check included |
 | S3 | Loop-failure sweep, 32 runs; exact limit for the 16×16 torus; draw F2 | P0 | F2 | — | `out/f2.pdf`; peak and plateau from the same runs; the p_loop = 0.1 point within 3 SE of the exact limit |
+| S3b | Explainer notebook for S3: `scripts/run_s3.py`, `figures/fig_f2.py`, the loop-failure coin and the loop-failure limit; the four passages of Section 15.1 | P0 | `notebooks/s3_explainer.ipynb` | — | The notebook runs top to bottom from a clean kernel; `make test` green, its notebook check included |
 
 Every task runs the same four steps:
 
@@ -227,9 +229,10 @@ src/lqw.py        model and both engines, adapted from verification-code/lqw.py.
 src/attract.py    subspaces, closed forms, counts, noiseless average, relaxation
 scripts/run_s1.py run_s2.py run_s3.py   one runnable script per task
 figures/tab_t1.py fig_f1.py fig_f2.py   one script per artifact
-tests/            the Section 7 checks, and the notebook check of Section 15
+tests/            the Section 7 checks, and the notebook checks of Section 15
 notebooks/explainer.ipynb   the readable walk-through of the model, the two engines and
                   the closed form. Hand-written, small instances, not an artifact. Tracked
+notebooks/s2_explainer.ipynb s3_explainer.ipynb   the same for S2 and S3 (Section 15.1). Tracked
 verification-code/  the session-zero independent implementation and its logs. Tracked, frozen, never edited
 pubrepo/          the published repository, cloned, read-only, used by C4 only. Not tracked
 Makefile          make test; make t1 f1 f2; make all
@@ -271,7 +274,7 @@ Seeds recorded per run. Environment pinned in `requirements.txt` (numpy 2.β, sc
 
 No artifact outside Section 2. No extra panel, series, lattice, or parameter value. No refactoring beyond the current task. No plotting abstraction and no restyling. No change to the model or to any convention in Section 3. No silent parameter change. No multiple marked vertices, static percolation, continuous-time walks, or other search algorithms. If something in this spec appears wrong or impossible, stop and report it. Adding an artifact requires an amendment to the roadmap's register, which is not the agent's decision to make.
 
-## 15. The explainer notebook
+## 15. The explainer notebooks
 
 `notebooks/explainer.ipynb` exists so that a quantum-walk reader can understand the model and the code before opening `src/`. It is documentation, not an artifact, and the register in Section 2 does not govern it.
 
@@ -290,3 +293,25 @@ The checks are not equally strong, and a reader must be able to tell them apart 
 Where the expected values come from differs too, and matters more than it looks. C4 takes its from the published implementation and C6 its from published counts, so those two can fail against the outside world. C10 derives its own inside the test, from the components of G − w, by a route that shares no code with the subspace construction it checks. The remaining checks compare this code against literals fixed in Section 7, which were produced by this code and its frozen sibling in `verification-code/`: they establish internal consistency, not external correctness, and Section 13's "no number is believed while any test is red" should be read in that light.
 
 One test, `tests/test_notebook.py`, executes the notebook from a clean kernel and checks two or three of its numbers against `src/` at 1e-3. It is not one of the Section 7 checks and carries no C number; Section 7's "no number is believed while any test is red" is unaffected by it.
+
+### 15.1 The S2 and S3 notebooks
+
+`notebooks/s2_explainer.ipynb` and `notebooks/s3_explainer.ipynb` do for S2 and S3 what `explainer.ipynb` does for S1: they let a quantum-walk reader who does not program understand what `scripts/run_s2.py`, `scripts/run_s3.py`, `figures/fig_f1.py` and `figures/fig_f2.py` compute, and how far to trust F1 and F2, before opening the scripts. Everything said above about `explainer.ipynb` holds for them too: documentation, not artifacts; hand-written; no provenance sidecar; not built by `make all`; code written for reading; agreement with `src/` to 1e-3; simplifications said in prose; Section 3 pointed at, not restated. They assume `explainer.ipynb` has been read and do not repeat it. Their own computations run on instances small enough to execute in seconds; to show the full-size runs they may read the committed files in `data/raw/s2/` and `data/raw/s3/`, which they never write. They add nothing to `src/`, `scripts/` or `figures/`.
+
+Four passages carry the weight in each, because they are where six cold readers of the S2 and S3 code got stuck.
+
+`s2_explainer.ipynb`:
+
+1. Why β = ℓN/d, and what the curve β/(1+β)² is. On a d-regular graph with ℓ = βd/N the +1 term of the closed form is t1 = β(N−1)²/(N + β(N−1))² (Krovi, Magniez, Ozols, Roland, Prop. 19, through the Høyer–Yu isometry; Section 3, Sources), which tends to β/(1+β)². Shown numerically against `closed_form` on small regular graphs, first at the same ℓ and then at the same β, and with the gap between the finite-N curves and β/(1+β)² on the two F1 lattices.
+2. The closed form on the F1 lattices: t1, t2, t3 and the dimensions of T₊, T₋ and rest, read from `data/raw/s2/`; the t3 shortcut of Section 6.3, step 5, computed both densely and by the two trace identities on a small graph. Stated plainly: above D = 100 no fixed-point count is possible, so on the 16×16 torus and the 10-cube the claim that nothing beyond T₊ and T₋ survives is tested only by the Monte Carlo agreement.
+3. Trajectory against channel. On a small graph: the exact channel limit, the run-average of P_t at a fixed late step, and the tail mean of single runs, side by side, so that the plateau is seen to estimate the channel's long-time value; why the period-2 part of that limit does not make P alternate. Then one full-size P_t trace per lattice from `data/raw/s2/`, with the tail window marked, to show whether the run has relaxed by then.
+4. The statistics of F1: the standard error over 8 runs, what "within 3 SE" means with 8 runs, what the 20 z-values in `data/proc/f1.csv` should look like if all is well, and the effect of run r of every point sharing the seed 12345 + r.
+
+`s3_explainer.ipynb`:
+
+1. The loop-absent coin worked by hand at one vertex, as the reflection about |g_v⟩, shown to agree with `loop_coin_weights` and `coin`; what the sign flip of the loop amplitude means.
+2. Why loop failure leaves only T_free trapped, shown on a small torus by checking which states the loop-absent coins leave fixed; the dimension of T_free counted on the 3×3, 4×4 and 16×16 tori; the arithmetic of the loop-failure limit on the 16×16 torus, (d_w+1)/(D − dim T_free) = 5/1026, and why it lies above 1/N.
+3. The plateau at finite T. The run-averaged P_t against t at each p_loop, from `data/raw/s3/`, against the exact loop-failure limit, so that the reader sees which points of F2 have relaxed to that limit within T and which are a value on a decay still under way; and why T changes at p_loop = 1e-3.
+4. The coherent window and the coherent peak: the window on a P_t trace, the peak as the maximum of the run-averaged P_t, the bootstrap of Section 6.1 written out in words and by hand, why a maximum is biased upward, and why the bootstrap spread is nearly the same at every p_loop.
+
+`tests/test_notebook.py` executes each notebook from a clean kernel and checks two or three of its numbers against `src/` or `data/` at 1e-3, as for `explainer.ipynb`. These are not Section 7 checks and carry no C numbers.
