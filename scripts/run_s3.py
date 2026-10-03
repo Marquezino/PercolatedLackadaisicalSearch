@@ -4,7 +4,9 @@ aggregated into data/proc/f2.csv.
 
 Monte Carlo (Section 4): beta = 1 (ell = 4/N), p = 0.01, 32 runs at each of the
 eight p_loop; T = 30000 for p_loop >= 1e-3 and 6000 otherwise.  Run r of every
-point uses seed 12345 + r (Section 3).  The plateau is the mean of P_t over the
+point draws its edges from seed 12345 + r and its loop failures from a second
+generator seeded [12345 + r, 1] (Section 3), so that run r sees the same broken
+edges at every p_loop.  The plateau is the mean of P_t over the
 last 10% of a run, with its standard error over the 32 runs.  The coherent peak
 is the maximum over the first ceil(2 L log2 N) = 256 steps of the run-averaged
 P_t; its uncertainty is the standard deviation of that maximum over 300
@@ -109,7 +111,10 @@ def run_mc():
             if os.path.exists(path):
                 continue
             t0 = time.time()
-            P_t = A.run_mc(P, T, np.random.default_rng(SEED + r), p_loop=p_loop)
+            # edges from SEED + r, loops from their own generator (Section 3), so
+            # that run r sees the same broken edges at every p_loop
+            P_t = A.run_mc(P, T, np.random.default_rng(SEED + r), p_loop=p_loop,
+                           rng_loop=np.random.default_rng([SEED + r, 1]))
             save(path, P_t=P_t, graph='torus16', beta=BETA, ell=A.ell_v[0], p=P,
                  p_loop=p_loop, T=T, run=r, seed=SEED + r, commit=commit, host=host)
             print(f'p_loop={p_loop:g} run {r}: plateau={tail_mean(P_t):.5f}'

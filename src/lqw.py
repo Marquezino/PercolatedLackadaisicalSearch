@@ -209,23 +209,29 @@ class ArcGraph:
         return np.diag(np.where(self.marked_mask, -1.0, 1.0))
 
     # --- engine 1: state-vector Monte Carlo ---
-    def run_mc(self, p, T, rng, p_loop=0.0, norm_every=1000, norm_tol=1e-9):
+    def run_mc(self, p, T, rng, p_loop=0.0, rng_loop=None, norm_every=1000, norm_tol=1e-9):
         """One Monte Carlo run: T steps, with noise freshly drawn at each one.
 
         p : float, the probability that an edge is broken (drawn per edge, per
-        step).  T : int, the number of steps.  rng : a numpy Generator, e.g.
-        `numpy.random.default_rng(seed)`; run r of a point uses seed + r.
-        p_loop : float, the probability that a vertex's loop is absent for a
-        step; 0 skips that draw entirely.
+        step).  T : int, the number of steps.  rng : a numpy Generator for the
+        edges, e.g. `numpy.random.default_rng(seed)`; run r of a point uses
+        seed + r.  p_loop : float, the probability that a vertex's loop is
+        absent for a step; 0 skips that draw entirely.  rng_loop : a second
+        Generator for the loops, required when p_loop > 0; run r uses
+        `default_rng([seed + r, 1])` (Section 3).  Keeping the loops out of
+        `rng` is what makes run r see the same broken edges at every p_loop.
 
         Returns a (T,) float array of P_t, one entry per step, read after the
         shift.  Raises RuntimeError if the norm drifts from 1 by more than
-        norm_tol, checked every norm_every steps."""
+        norm_tol, checked every norm_every steps, and ValueError if p_loop > 0
+        comes without rng_loop."""
+        if p_loop != 0.0 and rng_loop is None:
+            raise ValueError('p_loop > 0 needs its own generator, rng_loop (Section 3)')
         psi = self.psi0()
         P = np.empty(T)
         for t in range(T):
             intact = rng.random(self.E) >= p
-            lp = None if p_loop == 0.0 else (rng.random(self.N) >= p_loop)
+            lp = None if p_loop == 0.0 else (rng_loop.random(self.N) >= p_loop)
             psi = self.step(psi, intact, lp)
             P[t] = self.success(psi)
             if norm_every and (t + 1) % norm_every == 0:
