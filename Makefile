@@ -10,9 +10,10 @@ t1: out/t1.tex out/t1_short.tex
 out/t1.tex: data/proc/t1.csv figures/tab_t1.py
 	$(PYTHON) figures/tab_t1.py
 
-# written by the same run as out/t1.tex
+# written by the same run as out/t1.tex, so normally already newer than it;
+# the rule fires only when the short table is missing or stale
 out/t1_short.tex: out/t1.tex
-	@test -f $@ || $(PYTHON) figures/tab_t1.py
+	$(PYTHON) figures/tab_t1.py
 
 data/proc/t1.csv: scripts/run_s1.py src/lqw.py src/attract.py
 	$(PYTHON) scripts/run_s1.py

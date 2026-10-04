@@ -7,8 +7,9 @@ table with columns left out, so a number in the short table that differs
 from the full table -- a different rounding, a shifted column, a loop-failure
 row read from the wrong field -- would be a misprint the reader cannot catch.
 The test renders both tables from the same data file into a scratch folder
-and checks that the short one has exactly its eight columns and that every
-cell equals the cell of the same row and column in the full one.  If it goes
+and checks that the short one has exactly its eight headers, in order, and
+that every cell equals the cell of the same row and column in the full one,
+so that no number sits under the wrong label.  If it goes
 red, figures/tab_t1.py builds the short table from something other than the
 full table's cells.
 
@@ -22,6 +23,8 @@ import unittest
 import _ctx
 
 SHORT_FROM_FULL = [0, 4, 5, 6, 7, 8, 9, 11]   # full-table columns kept in the short one
+SHORT_HEADERS = ['graph', r'$\beta$', r'$\dim T_+$', r'$\dim T_-$', 'fixed pts.',
+                 'predicted', r'$P_{\mathrm{closed}}$', r'$|\Delta P|$']
 
 
 def load_tab_t1():
@@ -54,7 +57,8 @@ class TestShortTable(unittest.TestCase):
             full_head, full = read_tex_rows(os.path.join(tmp, 't1.tex'))
             short_head, short = read_tex_rows(os.path.join(tmp, 't1_short.tex'))
 
-        self.assertEqual(len(short_head), 8)
+        self.assertEqual(short_head, SHORT_HEADERS,
+                         msg='the short table\'s headers changed or no longer label its columns in order')
         self.assertEqual(len(short), len(full), msg='the short table lost or gained rows')
         for i, (s, f) in enumerate(zip(short, full)):
             self.assertEqual(s, [f[j] for j in SHORT_FROM_FULL],
