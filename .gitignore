@@ -228,3 +228,6 @@ __marimo__/
 
 # Manuscript drafts (private)
 manuscript/
+
+# Private working notes and drafts
+notes/
