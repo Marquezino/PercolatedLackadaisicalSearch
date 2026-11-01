@@ -23,7 +23,7 @@ import unittest
 import _ctx
 
 SHORT_FROM_FULL = [0, 4, 5, 6, 7, 8, 9, 11]   # full-table columns kept in the short one
-SHORT_HEADERS = ['graph', r'$\beta$', r'$\dim T_+$', r'$\dim T_-$', 'fixed pts.',
+SHORT_HEADERS = ['graph', r'$\beta$', r'$\dim T_+$', r'$\dim T_-$', r'$\dim\mathrm{Fix}$',
                  'predicted', r'$P_{\mathrm{closed}}$', r'$|\Delta P|$']
 
 

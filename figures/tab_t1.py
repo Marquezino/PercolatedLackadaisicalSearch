@@ -21,14 +21,16 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 SRC = os.path.join('data', 'proc', 't1.csv')
 
+#: "dim Fix" is the dimension of the fixed-point space: fixed points form a
+#: vector space, and its dimension is what is counted
 HEADERS = ['graph', 'N', '|E|', 'd_w', 'beta', 'dim T+ / dim T_free', 'dim T-',
-           'fixed points', 'dim T+^2 + dim T-^2 + 1 / 1 + dim T_free^2',
+           'dim Fix', 'dim T+^2 + dim T-^2 + 1 / 1 + dim T_free^2',
            'P_closed / P_loop', 'P_exact (even)', '|difference|',
            't1', 't2', 't3', 'Pbar0']
 
 TEX_HEADERS = ['graph', '$N$', '$|E|$', '$d_w$', r'$\beta$',
                r'$\dim T_+$ / $\dim T_{\mathrm{free}}$', r'$\dim T_-$',
-               'fixed pts.', r'$\dim T_+^2+\dim T_-^2+1$ / $1+\dim T_{\mathrm{free}}^2$',
+               r'$\dim\mathrm{Fix}$', r'$\dim T_+^2+\dim T_-^2+1$ / $1+\dim T_{\mathrm{free}}^2$',
                r'$P_{\mathrm{closed}}$ / $P_{\mathrm{loop}}$',
                r'$P_{\mathrm{exact}}$ (even)', '|difference|',
                '$t_1$', '$t_2$', '$t_3$', r'$\bar{P}_0$']
@@ -36,12 +38,14 @@ TEX_HEADERS = ['graph', '$N$', '$|E|$', '$d_w$', r'$\beta$',
 #: full-table columns kept in the short table, and their headers there
 SHORT_COLUMNS = [0, 4, 5, 6, 7, 8, 9, 11]
 #: compact headers; the paper's caption spells out "predicted" and the loop-failure rows
-SHORT_TEX_HEADERS = ['graph', r'$\beta$', r'$\dim T_+$', r'$\dim T_-$', 'fixed pts.',
+SHORT_TEX_HEADERS = ['graph', r'$\beta$', r'$\dim T_+$', r'$\dim T_-$', r'$\dim\mathrm{Fix}$',
                      'predicted', r'$P_{\mathrm{closed}}$', r'$|\Delta P|$']
 
-#: display names; the data file's labels carry commas, which a CSV column should not
+#: display names; the data file's labels carry commas, which a CSV column should not.
+#: The random 3-regular graph was drawn once with a fixed seed and is the
+#: triangular prism, so it is shown by that name.
 NAMES = {
-    'random 3-regular, N=6': 'random 3-regular N=6',
+    'random 3-regular, N=6': 'triangular prism',
     'P4, w=1': 'P4 marked 1',
     'two triangles, w=6': 'two triangles marked 6',
     '3x3 torus, loop failure': '3x3 torus loop failure',
@@ -52,7 +56,7 @@ TEX_NAMES = {
     '4-cycle': '4-cycle',
     '3x3 torus': r'$3\times3$ torus',
     '4x4 torus': r'$4\times4$ torus',
-    'random 3-regular, N=6': 'random 3-regular, $N=6$',
+    'random 3-regular, N=6': 'triangular prism',
     'P4, w=1': '$P_4$, $w=1$',
     'two triangles, w=6': 'two triangles, $w=6$',
     '3x3 torus, loop failure': r'$3\times3$ torus, loop failure',
