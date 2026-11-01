@@ -239,8 +239,9 @@ def noiseless_time_average(A, cluster_tol=1e-8):
     cancels, leaving P_0bar = sum_k ||Pi_w Q_k psi0||^2 with Q_k the projector
     onto the k-th eigenspace.  A : ArcGraph.  cluster_tol : float, how close two
     eigenvalues must be to count as one degenerate eigenvalue.  Returns a float,
-    and raises RuntimeError if the eigenspaces found do not resolve the identity.
-    Section 6.5 caps this at D <= 1280.
+    and raises RuntimeError if U is not diagonalised by its Schur form or if the
+    eigenspaces found do not resolve the identity.  Section 6.5 caps this at
+    D <= 1280.
 
     The eigenvalues of the orthogonal U lie on the unit circle, so sorting them by
     phase is a sort on a circle: an eigenvalue at -1 has representatives at both
@@ -251,7 +252,34 @@ def noiseless_time_average(A, cluster_tol=1e-8):
     eigenvalues; no true cluster can then be cut in two.
     """
     U = A.unitary(np.ones(A.E, dtype=bool))
-    lam, V = np.linalg.eig(U)
+
+    # Why the Schur form, and not numpy.linalg.eig (spec Section 6.5, amended
+    # 2026-11-01).
+    #
+    # P_0bar needs, for every eigenvalue of U, an orthonormal basis of its
+    # eigenspace.  The complex Schur form writes U = Z T Z^dagger with Z unitary
+    # and T upper triangular, the eigenvalues on T's diagonal.  U is real
+    # orthogonal, so it is normal (U U^T = U^T U = I), and the Schur form of a
+    # normal matrix has T diagonal.  Then U = Z diag(lam) Z^dagger: this is the
+    # spectral decomposition itself, the columns of Z are eigenvectors, and
+    # nothing about the eigenspaces is lost.  Z is built from a sequence of
+    # unitary rotations, so its columns are orthonormal to machine precision, also
+    # inside an eigenspace of large multiplicity.
+    #
+    # numpy.linalg.eig is written for general matrices and does not use that U is
+    # normal.  Inside a degenerate eigenspace any basis is a valid answer, and eig
+    # may return vectors that are nearly parallel; no orthonormalisation can then
+    # recover the eigenspace.  That is what happened on the 16x16 torus at
+    # beta = 1: the eigenvalue -1 has multiplicity 509 there, and eig's
+    # eigenvectors for it were linearly dependent to 1e-13.  On every graph of T1
+    # the two methods agree to 1e-12 (check C13).
+    T, Z = scipy.linalg.schur(U.astype(complex), output='complex')
+    # T is diagonal only because U is normal; check it rather than assume it.
+    off_diagonal = float(np.abs(T - np.diag(np.diag(T))).max())
+    if off_diagonal > 1e-10:
+        raise RuntimeError(f'Schur form of U is not diagonal (largest off-diagonal '
+                           f'entry {off_diagonal:.2e}): U is not orthogonal')
+    lam, V = np.diag(T), Z               # eigenvalues, and orthonormal eigenvectors
     order = np.argsort(np.angle(lam))
     lam, V = lam[order], V[:, order]
 
@@ -268,14 +296,14 @@ def noiseless_time_average(A, cluster_tol=1e-8):
         j = i
         while j + 1 < n and abs(lam[j + 1] - lam[i]) < cluster_tol:
             j += 1
-        Q, _ = np.linalg.qr(V[:, i:j + 1])
+        Q = V[:, i:j + 1]                 # orthonormal already: columns of Z
         blocks += Q @ Q.conj().T
         comp = Q @ (Q.conj().T @ psi0)
         total += float(np.sum(np.abs(comp[A.marked_mask]) ** 2))
         i = j + 1
 
     # The eigenspace projectors must resolve the identity; they do not if the
-    # clustering ever split or merged one, which would silently corrupt P_0bar.
+    # eigenvectors were not orthonormal, which would silently corrupt P_0bar.
     err = float(np.abs(blocks - np.eye(A.D)).max())
     if err > 1e-8:
         raise RuntimeError(f'eigenspace projectors do not sum to the identity '

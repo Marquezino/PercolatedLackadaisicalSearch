@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: test t1 f1 f2 all clean
+.PHONY: test t1 f1 f2 f5 all clean
 
 test:
 	$(PYTHON) -m unittest discover -s tests -t tests -v
@@ -34,7 +34,16 @@ out/f2.pdf: data/proc/f2.csv figures/fig_f2.py
 data/proc/f2.csv: scripts/run_s3.py src/lqw.py src/attract.py
 	$(PYTHON) scripts/run_s3.py
 
-all: t1 f1 f2
+f5: out/f5.pdf
+
+out/f5.pdf: data/proc/f5.csv figures/fig_f5.py
+	$(PYTHON) figures/fig_f5.py
+
+# data/proc/f5_lines.csv is written by the same run as data/proc/f5.csv
+data/proc/f5.csv: scripts/run_s6.py src/lqw.py src/attract.py
+	$(PYTHON) scripts/run_s6.py
+
+all: t1 f1 f2 f5
 
 clean:
 	rm -rf out/* __pycache__ src/__pycache__ tests/__pycache__
