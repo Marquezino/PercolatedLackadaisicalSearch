@@ -36,11 +36,16 @@ data/proc/f2.csv: scripts/run_s3.py src/lqw.py src/attract.py
 
 f5: out/f5.pdf
 
-out/f5.pdf: data/proc/f5.csv figures/fig_f5.py
+out/f5.pdf: data/proc/f5.csv data/proc/f5_lines.csv figures/fig_f5.py
 	$(PYTHON) figures/fig_f5.py
 
-# data/proc/f5_lines.csv is written by the same run as data/proc/f5.csv
-data/proc/f5.csv: scripts/run_s6.py src/lqw.py src/attract.py
+# the 32 S3 runs at p_loop = 0 that run_s6.py averages
+data/proc/f5.csv: scripts/run_s6.py src/lqw.py src/attract.py $(wildcard data/raw/s3/ploop0_r*.npz)
+	$(PYTHON) scripts/run_s6.py
+
+# written by the same run as data/proc/f5.csv, so normally already newer than it;
+# the rule fires only when the reference levels are missing or stale
+data/proc/f5_lines.csv: data/proc/f5.csv
 	$(PYTHON) scripts/run_s6.py
 
 all: t1 f1 f2 f5
