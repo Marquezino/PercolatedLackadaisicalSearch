@@ -45,7 +45,8 @@ def main():
     ax.axhline(lines['uniform'], linestyle=':', color='gray', label='uniform level 1/256')
     ax.set_xscale('log')
     ax.set_xlim(1, t[-1])
-    ax.set_ylim(0, 1)
+    # Start just below zero so the uniform level 1/256 is not drawn on the axis.
+    ax.set_ylim(-0.02, 1)
     ax.set_xlabel('step $t$')
     ax.set_ylabel('success probability $P_t$')
     ax.legend(loc='upper left')
