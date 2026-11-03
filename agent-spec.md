@@ -11,6 +11,7 @@ Measure the long-time success probability of the lackadaisical quantum-walk sear
 | T1 | Table on six small graphs, plus two loop-failure rows | Subspace dimensions, fixed-point count, closed form, exact limit, their difference to 1e-10; the noiseless time average of P_t on the regular rows | P0 | S1 | Four regular rows |
 | F1 | Plateau against β = ℓN/d on two lattices with exact curves and the curve β/(1+β)² | Plateau at ten values of β, standard error over 8 runs, to 1e-3; the exact closed form at the same β | P0 | S2 | Torus only, plus a table |
 | F2 | Coherent peak and plateau against the loop-failure rate on the 16×16 torus | Both quantities at eight values of p_loop, 32 runs; plateau to 3e-3, coherent peak to 0.025 (bootstrap); the exact loop-failure limit. *Precision provisional (2026-10-02), to be revisited before the co-author pass.* | P0 | S3 | Table of the eight points |
+| F5 | Time trace on the 16×16 torus, β = 1, p = 0.01 (added 2026-11-01) | Run-averaged P_t of the 32 S3 runs at p_loop = 0, and the noiseless P_t, for t = 1 to 6000; P_closed, P̄₀ and 1/N as reference lines | P1 | S6 | none |
 
 > One claim per artifact. One panel unless panels compare the same axes across conditions. Five series at most, including the theory curve. No insets, twin axes, 3-D, animation or interactivity. Library defaults for everything visual. Units on both axes and the right scale are the only styling that matters now. About fifty lines of drawing code per artifact. A table is a fully acceptable artifact and is the better one for six numbers or fewer.
 
@@ -131,6 +132,7 @@ Inherited from `verification-code/lqw.py`, which was matched to the published co
 | S3 | Loop-failure sweep, 32 runs; exact limit for the 16×16 torus; draw F2 | P0 | F2 | — | `out/f2.pdf`; peak and plateau from the same runs; the p_loop = 0.1 point within 3 SE of the exact limit |
 | S3b | Explainer notebook for S3: `scripts/run_s3.py`, `figures/fig_f2.py`, the loop-failure coin and the loop-failure limit; the four passages of Section 15.1 | P0 | `notebooks/s3_explainer.ipynb` | — | The notebook runs top to bottom from a clean kernel; `make test` green, its notebook check included |
 | S3c | Draw loop failures from their own generator (Section 3, *Random numbers*; Section 6.1, step 6) so that every F2 point shares run r's edge history; write the S2 raw files atomically, as `run_s3.py` does; recompute the S3 runs with p_loop > 0 and redraw F2; update `s3_explainer.ipynb` to the new numbers | P0 | F2 (redrawn) | — | `make test` green, including two S3c checks in `tests/test_s3c.py`: a run at p_loop > 0 small enough that no loop fails reproduces the p_loop = 0 run exactly, and an interrupted S2 write leaves no file behind; every p_loop = 0 file in `data/raw/s2/` and `data/raw/s3/` unchanged; `out/f2.pdf` redrawn; the p_loop = 0.1 point within 3 SE of the exact limit |
+| S6 | Time trace F5 (added 2026-11-01): the noiseless P_t to t = 6000, P̄₀ and P_closed on the 16×16 torus at β = 1, and the run average of the 32 S3 runs at p_loop = 0 (Section 6.8); draw F5. Section 6.5 moves to the Schur form | P1 | F5 | — | `make test` green, C13 and C14 included; `out/f5.pdf` from `data/proc/f5.csv`; every P̄₀ of T1 unchanged to 1e-12 |
 
 Every task runs the same four steps:
 
@@ -180,7 +182,7 @@ Work top down. Do not start S3 because S2 is blocked; report that S2 is blocked.
 
 ### 6.5 Noiseless time average (S1)
 
-`numpy.linalg.eig` of U_E; cluster eigenvalues at 1e-8; orthonormalise each cluster's eigenvectors by QR; P̄₀ = Σ_k ‖Π_w Q_k ψ₀‖². D ≤ 1280.
+Complex Schur form U_E = Z T Z† (`scipy.linalg.schur`, `output='complex'`). U_E is orthogonal, hence normal, so T is diagonal: its diagonal holds the eigenvalues and the columns of the unitary Z are orthonormal eigenvectors. Cluster the eigenvalues at 1e-8; Q_k projects onto the span of a cluster's columns of Z; P̄₀ = Σ_k ‖Π_w Q_k ψ₀‖². D ≤ 1280. *(Amended 2026-11-01. The method was `numpy.linalg.eig` with QR per cluster. It fails on the 16×16 torus, where the eigenvalues −1 and +1 of U_E have multiplicities 509 and 255 and eig's eigenvectors inside those eigenspaces are numerically dependent; no QR recovers them. Both methods agree on every graph of T1 to 1e-12.)*
 
 ### 6.6 Optimal β (deferred; F3 not built)
 
@@ -192,6 +194,13 @@ Work top down. Do not start S3 because S2 is blocked; report that S2 is blocked.
 1. Where D ≤ 100: eigenvalues of Φ by `numpy.linalg.eigvals`; the relaxation time is −1/ln|λ₂| with λ₂ the largest modulus strictly below 1 (exclude eigenvalues within 1e-9 of ±1).
 2. Where D > 100: fit A e^(−t/τ) + P_∞ to the run-averaged P_t over t ≥ 2 × coherent window, with P_∞ fixed at the closed form; report τ.
 3. On the 4×4 torus do both and report both.
+
+### 6.8 Time trace (S6)
+
+1. Noiseless P_t: apply U_E to ψ₀ one step at a time, t = 1, …, 6000, reading P after each step.
+2. Run average: the mean over the 32 runs of the P_t stored in `data/raw/s3/ploop0_r*.npz` (p = 0.01, p_loop = 0, T = 6000). No new Monte Carlo.
+3. Reference values: P_closed (Section 6.3), P̄₀ (Section 6.5), the uniform level 1/N.
+4. Outputs: `data/proc/f5.csv`, one row per step (t, noiseless P_t, run-averaged P_t), and `data/proc/f5_lines.csv`, the three reference values.
 
 ## 7. Correctness checks, mandatory
 
@@ -211,6 +220,8 @@ Each check ships as a test in `tests/`, named `test_c<k>_...`. `make test` runs 
 | C10 | dim T₋ = |E| − d_w + 1 and dim T₊ = number of components of G − w on P4 (both markings), the 4-cycle, the 3×3 torus and the two-triangles graph | exact integers | — | yes |
 | C11 | Loop-failure channel on the 3×3 and 4×4 tori, p = 0.3, p_loop = 0.1: fixed points 1 + dim T_free² with dim T_free = 6 and 14; exact limits 5/39 and 5/66; the same limits at p_loop = 0.02 | as stated | 1e-10 | yes |
 | C12 | Loop-failure channel with p_loop = 0 equals the edge-only channel | identical matrices | 1e-14 | yes |
+| C13 | Noiseless time average two ways (added 2026-11-01). On the 16×16 torus at β = 1, P̄₀ by Section 6.5 against the mean of the noiseless P_t over its first 100000 steps. On the 4×4 torus at β = 1, P̄₀ against its T1 value | equal; 0.449523631468 | 1e-4 (measured: the mean is off by 1e-3 after 6000 steps and 9e-6 after 100000); 1e-10 | yes |
+| C14 | F5's data hold what F5 claims (added 2026-11-01). The run average equals the mean of the 32 p_loop = 0 files of `data/raw/s3/`; the noiseless P_t equals that of U_E^t ψ₀, by the dense matrix, for the first 300 steps; P_closed equals S2's value in `data/raw/s2/exact_torus_point_b1.npz`; P̄₀ equals Section 6.5; the uniform level is 1/256 | equal | 1e-12; 1e-12; 1e-12; 1e-10; exact | yes |
 
 ## 8. Outputs
 
@@ -228,15 +239,15 @@ Raw data is never edited by hand. Every processed file is regenerable from raw b
 ```
 src/lqw.py        model and both engines, adapted from verification-code/lqw.py. No plotting
 src/attract.py    subspaces, closed forms, counts, noiseless average, relaxation
-scripts/run_s1.py run_s2.py run_s3.py   one runnable script per task
-figures/tab_t1.py fig_f1.py fig_f2.py   one script per artifact
+scripts/run_s1.py run_s2.py run_s3.py run_s6.py   one runnable script per task
+figures/tab_t1.py fig_f1.py fig_f2.py fig_f5.py   one script per artifact
 tests/            the Section 7 checks, the notebook checks of Section 15, and the S3c checks
 notebooks/explainer.ipynb   the readable walk-through of the model, the two engines and
                   the closed form. Hand-written, small instances, not an artifact. Tracked
 notebooks/s2_explainer.ipynb s3_explainer.ipynb   the same for S2 and S3 (Section 15.1). Tracked
 verification-code/  the session-zero independent implementation and its logs. Tracked, frozen, never edited
 pubrepo/          the published repository, cloned, read-only, used by C4 only. Not tracked
-Makefile          make test; make t1 f1 f2; make all
+Makefile          make test; make t1 f1 f2 f5; make all
 .venv/            the project virtual environment, created from requirements.txt. Not tracked
 .gitignore        pubrepo/, out/, roadmap.md, progress.md, __pycache__/, .venv/
 ```
@@ -252,6 +263,8 @@ Computing and drawing are separate programs. One script per artifact. Tables gen
 **F1** — x-axis: β, log scale, 1/8 to 8. y-axis: plateau, linear, 0 to 0.3. Series: Monte Carlo markers with error bars for the 16×16 torus and the 10-cube; the exact closed-form curve for each (61 log-spaced β); the curve β/(1+β)². Five series. Error bars: standard error over 8 runs. Measures: plateau to 1e-3; exact values to 1e-6. Priority P0, main text. Script `figures/fig_f1.py`. Fallback: torus only, plus a table.
 
 **F2** — x-axis: p_loop, log scale 1e-4 to 0.1, with the p_loop = 0 point at the left edge, drawn at 3e-5 with its tick labelled 0, since 1e-4 is itself a data point. y-axis: probability, log scale, 1e-3 to 1 (amended 2026-10-02: on a linear axis the two reference lines, near 0.004, merge with the horizontal axis). Series: coherent peak (bootstrap error bars) and plateau (standard error over 32 runs); reference lines: the uniform level 1/256 and the loop-failure exact limit (d_w+1)/(D − dim T_free) for the 16×16 torus. T = 30000 for p_loop ≥ 1e-3, 6000 otherwise. Measures: plateau to 3e-3 (standard error over 32 runs); coherent peak to 0.025 (standard deviation over 300 bootstrap resamples). Provisional (2026-10-02): to be revisited before the co-author pass; tightening it means raising the run count in `scripts/run_s3.py`, which keeps the existing runs. Priority P0. Script `figures/fig_f2.py`. Fallback: table of the eight points.
+
+**F5** (added 2026-11-01) — x-axis: step t, log scale, 1 to 6000. y-axis: success probability, linear, 0 to 1. Series: the noiseless P_t (p = 0); the run-averaged P_t of the 32 S3 runs at p_loop = 0 (16×16 torus, β = 1, p = 0.01); reference lines P_closed, P̄₀ and the uniform level 1/256. Five series. No error band: the claim is the shape, a coherent peak and then a plateau, and the plateau's uncertainty is F2's p_loop = 0 point. Priority P1, an exception to the register's displacement rule. Scripts `scripts/run_s6.py` (compute, Section 6.8) and `figures/fig_f5.py` (draw). Fallback: none.
 
 **F3 (deferred, do not build)** — rows: p ∈ {0.01, 0.1, 0.3}. Columns: exact plateau optimum β* (to 0.005, same in every row), peak optimum β_peak with bootstrap uncertainty, the coherent peak at β_peak. Digits: 3 for β, 3 for probabilities. Script `figures/tab_f3.py`. Fallback: one row.
 
