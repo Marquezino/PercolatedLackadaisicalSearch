@@ -12,6 +12,8 @@ import subprocess
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+from matplotlib.container import ErrorbarContainer
+from matplotlib.legend_handler import HandlerErrorbar
 import numpy as np
 
 SRC = os.path.join('data', 'proc', 'f2.csv')
@@ -33,9 +35,9 @@ def main():
 
     fig, ax = plt.subplots()
     ax.errorbar(x, col('peak'), yerr=col('peak_se'), fmt='o',
-                label='coherent peak (bootstrap error)')
+                label='coherent peak')
     ax.errorbar(x, col('plateau'), yerr=col('plateau_se'), fmt='s',
-                label='plateau (standard error)')
+                label='plateau')
     ax.axhline(col('uniform')[0], linestyle=':', color='gray', label='uniform level 1/256')
     ax.axhline(col('exact_loop')[0], linestyle='--', color='black',
                label='loop-failure exact limit')
@@ -50,7 +52,8 @@ def main():
     ax.set_ylim(1e-3, 1)
     ax.set_xlabel(r'loop-failure rate $p_{\mathrm{loop}}$ (per vertex per step)')
     ax.set_ylabel('success probability')
-    ax.legend(loc='center left')
+    # The bars are smaller than the markers; the default legend symbol would show one.
+    ax.legend(loc='center left', handler_map={ErrorbarContainer: HandlerErrorbar(yerr_size=0)})
     os.makedirs('out', exist_ok=True)
     fig.savefig(OUT)
 
