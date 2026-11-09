@@ -40,7 +40,7 @@ def main():
                 label='plateau')
     ax.axhline(col('uniform')[0], linestyle=':', color='gray', label='uniform level 1/256')
     ax.axhline(col('exact_loop')[0], linestyle='--', color='black',
-               label='loop-failure exact limit')
+               label=r'loop-failure limit $P_{\mathrm{loop}}$')
     ax.set_xscale('log')
     ax.set_xlim(2e-5, 0.15)
     ax.set_xticks([ZERO_AT, 1e-4, 1e-3, 1e-2, 1e-1],
@@ -74,7 +74,7 @@ def main():
                  'error = std over 300 bootstrap resamples of the runs, default_rng(12345) per point\n')
         fh.write('seeds: base 12345; run r of every point draws its edges from 12345 + r '
                  'and its loop failures from [12345 + r, 1]\n')
-        fh.write('exact limit: loop-failure closed form, Section 6.3\n')
+        fh.write('loop-failure limit: closed form of Section 6.3, a conjecture in the paper\n')
         fh.write(f'raw data computed at commit(s): {", ".join(sorted(raw_commits))}\n')
         fh.write(f'rendered at commit: {head}\n')
     print('wrote', OUT, OUT_PROV)
