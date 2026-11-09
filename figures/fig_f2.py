@@ -58,7 +58,7 @@ def main():
     fig.savefig(OUT)
 
     raw_commits = set()
-    for path in glob.glob(os.path.join('data', 'raw', 's3', '*.npz')):
+    for path in glob.glob(os.path.join('data', 'raw', 's3*', '*.npz')):
         with np.load(path) as f:
             raw_commits.add(str(f['commit']))
     head = subprocess.run(['git', 'describe', '--always', '--dirty', '--abbrev=40'],
@@ -66,9 +66,10 @@ def main():
     with open(OUT_PROV, 'w') as fh:
         fh.write('artifact: F2\n')
         fh.write('scripts: scripts/run_s3.py (compute), figures/fig_f2.py (render)\n')
-        fh.write(f'data file: {SRC}, from data/raw/s3/\n')
+        fh.write(f'data file: {SRC}, from data/raw/s3/ and data/raw/s3long/\n')
         fh.write('Monte Carlo: 16x16 torus, beta = 1, p = 0.01, 32 runs per point, '
-                 'T = 30000 for p_loop >= 1e-3 and 6000 otherwise\n')
+                 'T = 6000 at p_loop = 0, 30000 at 0.03 and 0.1, '
+                 'about 800/p_loop from 1e-4 to 1e-2\n')
         fh.write('plateau = mean of the last 10% of steps, standard error over runs (ddof = 1)\n')
         fh.write('coherent peak = max over the first 256 steps of the run-averaged P_t; '
                  'error = std over 300 bootstrap resamples of the runs, default_rng(12345) per point\n')

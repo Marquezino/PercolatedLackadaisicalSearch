@@ -3,7 +3,9 @@ Monte Carlo and the exact loop-failure limit, written to data/raw/s3/ and
 aggregated into data/proc/f2.csv.
 
 Monte Carlo (Section 4): beta = 1 (ell = 4/N), p = 0.01, 32 runs at each of the
-eight p_loop; T = 30000 for p_loop >= 1e-3 and 6000 otherwise.  Run r of every
+eight p_loop; T = 30000 for p_loop >= 1e-3 and 6000 otherwise.  The five points
+from 1e-4 to 1e-2 have not relaxed by then, so they are run again to about
+800 / p_loop steps, with the same seeds (S7).  Run r of every
 point draws its edges from seed 12345 + r and its loop failures from a second
 generator seeded [12345 + r, 1] (Section 3), so that run r sees the same broken
 edges at every p_loop.  The plateau is the mean of P_t over the
@@ -20,12 +22,13 @@ Usage, from the repository root:
 
     python3 scripts/run_s3.py              all three parts, in order
     python3 scripts/run_s3.py mc           the 256 Monte Carlo runs (~2 min)
+    python3 scripts/run_s3.py long         the 160 long runs of S7 (~2.2 hours)
     python3 scripts/run_s3.py exact        the loop-failure limit
-    python3 scripts/run_s3.py aggregate    data/raw/s3/ -> data/proc/f2.csv
+    python3 scripts/run_s3.py aggregate    data/raw/s3*/ -> data/proc/f2.csv
 
-Every result goes to its own file in data/raw/s3/, and a part skips any file
+Every result goes to its own file in data/raw/s3/ or data/raw/s3long/, and a part skips any file
 that already exists, so an interrupted run resumes where it stopped.  To redo a
-result, delete its file.  `aggregate` reads data/raw/s3/ only (Section 8).
+result, delete its file.  `aggregate` reads those two directories only (Section 8).
 
 Computing only; the figure is drawn by figures/fig_f2.py.
 """
@@ -56,8 +59,12 @@ P_LOOPS = [0, 1e-4, 3e-4, 1e-3, 3e-3, 1e-2, 3e-2, 0.1]   # Section 4
 WINDOW = math.ceil(2 * L * math.log2(N))                 # coherent window, 256
 BOOT = 300               # Section 3: bootstrap resamples for the peak
 ACCEPT_P_LOOP = 0.1      # Section 5, S3: this point must be within 3 SE of the exact limit
+# Section 4, S7: run lengths of the long runs, shortest first
+LONG_T = {1e-2: 80000, 3e-3: 267000, 1e-3: 800000, 3e-4: 2667000, 1e-4: 8000000}
+BLOCKS = 1000            # Section 5, S7: a long run stores this many block means
 
 RAW = os.path.join('data', 'raw', 's3')
+RAW_LONG = os.path.join('data', 'raw', 's3long')
 OUT = os.path.join('data', 'proc', 'f2.csv')
 EXACT = os.path.join(RAW, 'exact_loop.npz')
 
@@ -121,6 +128,55 @@ def run_mc():
                   f'  [{time.time() - t0:.1f}s]', flush=True)
 
 
+def long_path(p_loop, r):
+    return os.path.join(RAW_LONG, f'ploop{p_loop:g}_r{r}.npz')
+
+
+def block_means(P_t):
+    """The means of P_t over BLOCKS equal consecutive blocks; len(P_t) must divide
+    evenly.  The last tenth of the blocks is then exactly the last 10% of the steps."""
+    return P_t.reshape(BLOCKS, -1).mean(axis=1)
+
+
+def run_long():
+    """The 160 long runs of S7: five p_loop, 32 runs each, shortest first."""
+    commit, host = git_commit(), socket.gethostname()
+    A = walk()
+    os.makedirs(RAW_LONG, exist_ok=True)
+    for p_loop, T in LONG_T.items():
+        for r in range(RUNS):
+            path = long_path(p_loop, r)
+            if os.path.exists(path):
+                continue
+            t0 = time.time()
+            P_t = A.run_mc(P, T, np.random.default_rng(SEED + r), p_loop=p_loop,
+                           rng_loop=np.random.default_rng([SEED + r, 1]))
+            blocks = block_means(P_t)
+            save(path, head=P_t[:WINDOW], blocks=blocks, graph='torus16', beta=BETA,
+                 ell=A.ell_v[0], p=P, p_loop=p_loop, T=T, run=r, seed=SEED + r,
+                 commit=commit, host=host)
+            print(f'p_loop={p_loop:g} run {r}: plateau={blocks[-BLOCKS // 10:].mean():.5f}'
+                  f'  [{time.time() - t0:.1f}s]', flush=True)
+
+
+def load_point(p_loop):
+    """One point of F2 from the raw files: the (RUNS, *) array that holds at least
+    the coherent window, the plateau of each run, and T."""
+    if p_loop in LONG_T:
+        heads, plateaus = [], []
+        for r in range(RUNS):
+            with np.load(long_path(p_loop, r)) as f:
+                heads.append(f['head'])
+                plateaus.append(float(f['blocks'][-BLOCKS // 10:].mean()))
+        return np.array(heads), plateaus, LONG_T[p_loop]
+    runs = []
+    for r in range(RUNS):
+        with np.load(mc_path(p_loop, r)) as f:
+            runs.append(f['P_t'])
+    runs = np.array(runs)
+    return runs, [tail_mean(P_t) for P_t in runs], runs.shape[1]
+
+
 def run_exact():
     """The loop-failure limit of the 16x16 torus."""
     if os.path.exists(EXACT):
@@ -146,26 +202,21 @@ def peak_with_error(runs):
 
 
 def aggregate():
-    """data/raw/s3/ -> data/proc/f2.csv.  One row per p_loop: coherent peak and
+    """data/raw/s3/ and data/raw/s3long/ -> data/proc/f2.csv.  One row per p_loop: coherent peak and
     its bootstrap error, plateau and its standard error; the exact loop-failure
     limit and the uniform level 1/N on every row, for the figure's reference lines."""
     with np.load(EXACT) as f:
         exact = float(f['P'])
     rows = []
     for p_loop in P_LOOPS:
-        runs = []
-        for r in range(RUNS):
-            with np.load(mc_path(p_loop, r)) as f:
-                runs.append(f['P_t'])
-        runs = np.array(runs)
+        runs, plateaus, T = load_point(p_loop)
         peak, peak_se = peak_with_error(runs)
-        plateaus = [tail_mean(P_t) for P_t in runs]
         plateau = float(np.mean(plateaus))
         se = float(np.std(plateaus, ddof=1) / np.sqrt(RUNS))
-        rows.append(dict(p_loop=p_loop, T=runs.shape[1], runs=RUNS, peak=peak,
+        rows.append(dict(p_loop=p_loop, T=T, runs=RUNS, peak=peak,
                          peak_se=peak_se, plateau=plateau, plateau_se=se,
                          exact_loop=exact, uniform=1 / N))
-        print(f'p_loop={p_loop:<6g} T={runs.shape[1]:<5d} peak={peak:.4f} +- {peak_se:.4f}'
+        print(f'p_loop={p_loop:<6g} T={T:<7d} peak={peak:.4f} +- {peak_se:.4f}'
               f'  plateau={plateau:.5f} +- {se:.5f}')
 
     # The S3 acceptance test: the p_loop = 0.1 plateau within 3 SE of the exact
@@ -192,12 +243,14 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('part', nargs='?', default='all',
-                    choices=['all', 'mc', 'exact', 'aggregate'])
+                    choices=['all', 'mc', 'long', 'exact', 'aggregate'])
     args = ap.parse_args()
     os.makedirs(RAW, exist_ok=True)
 
     if args.part in ('all', 'mc'):
         run_mc()
+    if args.part in ('all', 'long'):
+        run_long()
     if args.part in ('all', 'exact'):
         run_exact()
     if args.part in ('all', 'aggregate'):
