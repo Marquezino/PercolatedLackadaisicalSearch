@@ -5,7 +5,7 @@ aggregated into data/proc/f2.csv.
 Monte Carlo (Section 4): beta = 1 (ell = 4/N), p = 0.01, 32 runs at each of the
 eight p_loop; T = 30000 for p_loop >= 1e-3 and 6000 otherwise.  The five points
 from 1e-4 to 1e-2 have not relaxed by then, so they are run again to about
-800 / p_loop steps, with the same seeds (S7).  Run r of every
+2000 / p_loop steps, with the same seeds (S7).  Run r of every
 point draws its edges from seed 12345 + r and its loop failures from a second
 generator seeded [12345 + r, 1] (Section 3), so that run r sees the same broken
 edges at every p_loop.  The plateau is the mean of P_t over the
@@ -22,7 +22,7 @@ Usage, from the repository root:
 
     python3 scripts/run_s3.py              all three parts, in order
     python3 scripts/run_s3.py mc           the 256 Monte Carlo runs (~2 min)
-    python3 scripts/run_s3.py long         the 160 long runs of S7 (~2.2 hours)
+    python3 scripts/run_s3.py long         the 160 long runs of S7 (~50 min on 10 cores)
     python3 scripts/run_s3.py exact        the loop-failure limit
     python3 scripts/run_s3.py aggregate    data/raw/s3*/ -> data/proc/f2.csv
 
@@ -35,6 +35,7 @@ Computing only; the figure is drawn by figures/fig_f2.py.
 import argparse
 import csv
 import math
+from multiprocessing import Pool
 import os
 import socket
 import subprocess
@@ -60,8 +61,9 @@ WINDOW = math.ceil(2 * L * math.log2(N))                 # coherent window, 256
 BOOT = 300               # Section 3: bootstrap resamples for the peak
 ACCEPT_P_LOOP = 0.1      # Section 5, S3: this point must be within 3 SE of the exact limit
 # Section 4, S7: run lengths of the long runs, shortest first
-LONG_T = {1e-2: 80000, 3e-3: 267000, 1e-3: 800000, 3e-4: 2667000, 1e-4: 8000000}
+LONG_T = {1e-2: 200000, 3e-3: 667000, 1e-3: 2000000, 3e-4: 6667000, 1e-4: 20000000}
 BLOCKS = 1000            # Section 5, S7: a long run stores this many block means
+JOBS = 10                # long runs computed at once, one process each
 
 RAW = os.path.join('data', 'raw', 's3')
 RAW_LONG = os.path.join('data', 'raw', 's3long')
@@ -138,25 +140,31 @@ def block_means(P_t):
     return P_t.reshape(BLOCKS, -1).mean(axis=1)
 
 
-def run_long():
-    """The 160 long runs of S7: five p_loop, 32 runs each, shortest first."""
-    commit, host = git_commit(), socket.gethostname()
+def one_long_run(job):
+    """One long run, in its own process; returns the line to print."""
+    p_loop, T, r, commit, host = job
+    t0 = time.time()
     A = walk()
+    P_t = A.run_mc(P, T, np.random.default_rng(SEED + r), p_loop=p_loop,
+                   rng_loop=np.random.default_rng([SEED + r, 1]))
+    blocks = block_means(P_t)
+    save(long_path(p_loop, r), head=P_t[:WINDOW], blocks=blocks, graph='torus16', beta=BETA,
+         ell=A.ell_v[0], p=P, p_loop=p_loop, T=T, run=r, seed=SEED + r,
+         commit=commit, host=host)
+    return (f'p_loop={p_loop:g} run {r}: plateau={blocks[-BLOCKS // 10:].mean():.5f}'
+            f'  [{time.time() - t0:.1f}s]')
+
+
+def run_long():
+    """The 160 long runs of S7: five p_loop, 32 runs each, shortest first.  Each run
+    has its own seeds and its own file, so running them at once changes no number."""
+    commit, host = git_commit(), socket.gethostname()
     os.makedirs(RAW_LONG, exist_ok=True)
-    for p_loop, T in LONG_T.items():
-        for r in range(RUNS):
-            path = long_path(p_loop, r)
-            if os.path.exists(path):
-                continue
-            t0 = time.time()
-            P_t = A.run_mc(P, T, np.random.default_rng(SEED + r), p_loop=p_loop,
-                           rng_loop=np.random.default_rng([SEED + r, 1]))
-            blocks = block_means(P_t)
-            save(path, head=P_t[:WINDOW], blocks=blocks, graph='torus16', beta=BETA,
-                 ell=A.ell_v[0], p=P, p_loop=p_loop, T=T, run=r, seed=SEED + r,
-                 commit=commit, host=host)
-            print(f'p_loop={p_loop:g} run {r}: plateau={blocks[-BLOCKS // 10:].mean():.5f}'
-                  f'  [{time.time() - t0:.1f}s]', flush=True)
+    jobs = [(p_loop, T, r, commit, host) for p_loop, T in LONG_T.items() for r in range(RUNS)
+            if not os.path.exists(long_path(p_loop, r))]
+    with Pool(JOBS) as pool:
+        for line in pool.imap_unordered(one_long_run, jobs):
+            print(line, flush=True)
 
 
 def load_point(p_loop):

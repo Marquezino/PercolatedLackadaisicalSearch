@@ -5,7 +5,7 @@ each long run has stopped falling; and every plateau with p_loop > 0 lies on the
 loop-failure limit.
 
 Why it exists: a long run keeps only its first 256 steps and 1000 block means,
-because the full series of 8 million steps would take gigabytes.  So the plateau
+because the full series of 20 million steps would take gigabytes.  So the plateau
 can no longer be recomputed from a full P_t, and a wrong block size or a long run
 drawn with other seeds would still draw a plausible point.  The last two tests
 carry the physics: a run that has not settled is the fault this task exists to
@@ -37,7 +37,7 @@ F2_CSV = os.path.join(_ctx.ROOT, 'data', 'proc', 'f2.csv')
 RUNS = 32
 HEAD = 256
 BLOCKS = 1000
-LONG_T = {'0.0001': 8000000, '0.0003': 2667000, '0.001': 800000, '0.003': 267000, '0.01': 80000}
+LONG_T = {'0.0001': 20000000, '0.0003': 6667000, '0.001': 2000000, '0.003': 667000, '0.01': 200000}
 SHORT = ['0', '0.03', '0.1']
 
 
