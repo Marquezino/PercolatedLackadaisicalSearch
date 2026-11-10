@@ -79,6 +79,14 @@ class TestC15F2Long(unittest.TestCase):
             plateaus = [tail_mean(load_s3(p_loop, r)) for r in range(RUNS)]
             self.assertAlmostEqual(float(self.rows[p_loop]['plateau']), np.mean(plateaus), delta=1e-12)
 
+    def test_fixed_time_series_is_the_mean_of_the_same_steps_at_every_point(self):
+        # the F2 series at fixed time: steps 5401 to 6000 of the S3 runs, every p_loop
+        for p_loop, row in self.rows.items():
+            means = [load_s3(p_loop, r)[5400:6000].mean() for r in range(RUNS)]
+            self.assertAlmostEqual(float(row['fixed_t']), np.mean(means), delta=1e-12)
+            self.assertAlmostEqual(float(row['fixed_t_se']),
+                                   np.std(means, ddof=1) / math.sqrt(RUNS), delta=1e-12)
+
     def test_each_long_point_has_stopped_falling(self):
         # the drift of each run between the last two tenths, compared over the runs
         for p_loop in LONG_T:

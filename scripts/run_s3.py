@@ -63,6 +63,7 @@ ACCEPT_P_LOOP = 0.1      # Section 5, S3: this point must be within 3 SE of the 
 # Section 4, S7: run lengths of the long runs, shortest first
 LONG_T = {1e-2: 200000, 3e-3: 667000, 1e-3: 2000000, 3e-4: 6667000, 1e-4: 20000000}
 BLOCKS = 1000            # Section 5, S7: a long run stores this many block means
+FIXED_STEPS = (5400, 6000)  # F2's fixed-time series: steps 5401 to 6000, every p_loop
 JOBS = 10                # long runs computed at once, one process each
 
 RAW = os.path.join('data', 'raw', 's3')
@@ -185,6 +186,16 @@ def load_point(p_loop):
     return runs, [tail_mean(P_t) for P_t in runs], runs.shape[1]
 
 
+def fixed_time_plateau(p_loop):
+    """The mean of P_t over FIXED_STEPS, from the S3 runs, and its standard error."""
+    first, last = FIXED_STEPS
+    means = []
+    for r in range(RUNS):
+        with np.load(mc_path(p_loop, r)) as f:
+            means.append(float(f['P_t'][first:last].mean()))
+    return float(np.mean(means)), float(np.std(means, ddof=1) / np.sqrt(RUNS))
+
+
 def run_exact():
     """The loop-failure limit of the 16x16 torus."""
     if os.path.exists(EXACT):
@@ -211,7 +222,8 @@ def peak_with_error(runs):
 
 def aggregate():
     """data/raw/s3/ and data/raw/s3long/ -> data/proc/f2.csv.  One row per p_loop: coherent peak and
-    its bootstrap error, plateau and its standard error; the exact loop-failure
+    its bootstrap error, plateau and its standard error, the plateau at fixed
+    time and its standard error; the exact loop-failure
     limit and the uniform level 1/N on every row, for the figure's reference lines."""
     with np.load(EXACT) as f:
         exact = float(f['P'])
@@ -221,8 +233,10 @@ def aggregate():
         peak, peak_se = peak_with_error(runs)
         plateau = float(np.mean(plateaus))
         se = float(np.std(plateaus, ddof=1) / np.sqrt(RUNS))
+        fixed_t, fixed_t_se = fixed_time_plateau(p_loop)
         rows.append(dict(p_loop=p_loop, T=T, runs=RUNS, peak=peak,
                          peak_se=peak_se, plateau=plateau, plateau_se=se,
+                         fixed_t=fixed_t, fixed_t_se=fixed_t_se,
                          exact_loop=exact, uniform=1 / N))
         print(f'p_loop={p_loop:<6g} T={T:<7d} peak={peak:.4f} +- {peak_se:.4f}'
               f'  plateau={plateau:.5f} +- {se:.5f}')
