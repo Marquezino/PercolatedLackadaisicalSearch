@@ -254,7 +254,7 @@ Makefile          make test; make t1 f1 f2 f5; make all
 
 `verification-code/` is committed once, in the first commit, exactly as it stands, and is then left alone. It is the record that the numbers were reproduced from the model description by code that had never seen the published implementation; editing it later destroys that meaning. New work goes in `src/`, and S1 adapts from it by copying, not by moving.
 
-Computing and drawing are separate programs. One script per artifact. Tables generated as LaTeX and CSV, never typed. Each artifact records its provenance in a sidecar file. The ugly version first, at the smallest size. Standard `matplotlib` only.
+Computing and drawing are separate programs. One script per artifact. Tables generated as LaTeX and CSV, never typed. Each artifact records its provenance in a sidecar file. The ugly version first, at the smallest size. Standard `matplotlib` only. One exception (owner, 2026-11-09): the legends of F1 and F2 draw their symbol without the error bar, because the bars are smaller than the markers and the default symbol would show one the plot does not.
 
 ## 10. Figures and tables, one block each
 
