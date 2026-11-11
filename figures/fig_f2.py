@@ -12,6 +12,8 @@ import subprocess
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+from matplotlib.container import ErrorbarContainer
+from matplotlib.legend_handler import HandlerErrorbar
 import numpy as np
 
 SRC = os.path.join('data', 'proc', 'f2.csv')
@@ -33,12 +35,12 @@ def main():
 
     fig, ax = plt.subplots()
     ax.errorbar(x, col('peak'), yerr=col('peak_se'), fmt='o',
-                label='coherent peak (bootstrap error)')
+                label='coherent peak')
     ax.errorbar(x, col('plateau'), yerr=col('plateau_se'), fmt='s',
-                label='plateau (standard error)')
+                label='plateau')
     ax.axhline(col('uniform')[0], linestyle=':', color='gray', label='uniform level 1/256')
     ax.axhline(col('exact_loop')[0], linestyle='--', color='black',
-               label='loop-failure exact limit')
+               label=r'loop-failure limit $P_{\mathrm{loop}}$')
     ax.set_xscale('log')
     ax.set_xlim(2e-5, 0.15)
     ax.set_xticks([ZERO_AT, 1e-4, 1e-3, 1e-2, 1e-1],
@@ -50,7 +52,8 @@ def main():
     ax.set_ylim(1e-3, 1)
     ax.set_xlabel(r'loop-failure rate $p_{\mathrm{loop}}$ (per vertex per step)')
     ax.set_ylabel('success probability')
-    ax.legend(loc='center left')
+    # The bars are smaller than the markers; the default legend symbol would show one.
+    ax.legend(loc='center left', handler_map={ErrorbarContainer: HandlerErrorbar(yerr_size=0)})
     os.makedirs('out', exist_ok=True)
     fig.savefig(OUT)
 
@@ -71,7 +74,7 @@ def main():
                  'error = std over 300 bootstrap resamples of the runs, default_rng(12345) per point\n')
         fh.write('seeds: base 12345; run r of every point draws its edges from 12345 + r '
                  'and its loop failures from [12345 + r, 1]\n')
-        fh.write('exact limit: loop-failure closed form, Section 6.3\n')
+        fh.write('loop-failure limit: closed form of Section 6.3, a conjecture in the paper\n')
         fh.write(f'raw data computed at commit(s): {", ".join(sorted(raw_commits))}\n')
         fh.write(f'rendered at commit: {head}\n')
     print('wrote', OUT, OUT_PROV)

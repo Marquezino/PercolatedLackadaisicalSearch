@@ -12,6 +12,8 @@ import subprocess
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+from matplotlib.container import ErrorbarContainer
+from matplotlib.legend_handler import HandlerErrorbar
 import numpy as np
 
 SRC = os.path.join('data', 'proc', 'f1.csv')
@@ -47,7 +49,8 @@ def main():
     ax.set_ylim(0, 0.3)
     ax.set_xlabel(r'$\beta = \ell N / d$ (dimensionless)')
     ax.set_ylabel('plateau success probability')
-    ax.legend(loc='lower center')
+    # The bars are smaller than the markers; the default legend symbol would show one.
+    ax.legend(loc='lower center', handler_map={ErrorbarContainer: HandlerErrorbar(yerr_size=0)})
     os.makedirs('out', exist_ok=True)
     fig.savefig(OUT)
 
