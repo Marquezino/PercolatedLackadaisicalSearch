@@ -5,14 +5,17 @@ PYTHON ?= python3
 test:
 	$(PYTHON) -m unittest discover -s tests -t tests -v
 
-t1: out/t1.tex out/t1_short.tex
+t1: out/t1.tex out/t1_short.tex out/t1_loop.tex
 
 out/t1.tex: data/proc/t1.csv figures/tab_t1.py
 	$(PYTHON) figures/tab_t1.py
 
 # written by the same run as out/t1.tex, so normally already newer than it;
-# the rule fires only when the short table is missing or stale
+# the rules fire only when a piece is missing or stale
 out/t1_short.tex: out/t1.tex
+	$(PYTHON) figures/tab_t1.py
+
+out/t1_loop.tex: out/t1.tex
 	$(PYTHON) figures/tab_t1.py
 
 data/proc/t1.csv: scripts/run_s1.py src/lqw.py src/attract.py
