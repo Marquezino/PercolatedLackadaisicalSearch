@@ -1,14 +1,18 @@
 """T1: render data/proc/t1.csv as out/t1.tex and out/t1.csv, with out/t1.provenance.txt,
-and the paper's narrow version out/t1_short.tex.
+and the paper's two narrow pieces, out/t1_short.tex and out/t1_loop.tex.
 
 Columns are Section 10's, in order.  On the two loop-failure rows the column
 "dim T+" carries dim T_free and the column "P_closed" carries P_loop, as
 Section 10 prescribes; the header names both readings.  Probabilities to six
-decimals, the difference in scientific notation with one digit.
+decimals, the difference in scientific notation with one digit: 2.9e-12 in
+the CSV, $2.9\times10^{-12}$ in the LaTeX tables.
 
-The short table keeps eight of the sixteen columns (SHORT_COLUMNS) and copies
-their cells from the full table, so the two cannot disagree; the difference
-column stands in for P_exact, which repeats P_closed to six decimals.
+The paper prints T1 in two pieces.  The short table holds the twelve regular
+rows and eight of the sixteen columns (SHORT_COLUMNS); the loop-failure table
+holds the two loop-failure rows and the six columns that apply to them
+(LOOP_COLUMNS).  Both copy their cells from the full table, so they cannot
+disagree with it; the difference column stands in for P_exact, which repeats
+P_closed to six decimals.
 
 Drawing only: every number here is read from data/proc/t1.csv.
 """
@@ -37,9 +41,15 @@ TEX_HEADERS = ['graph', '$N$', '$|E|$', '$d_w$', r'$\beta$',
 
 #: full-table columns kept in the short table, and their headers there
 SHORT_COLUMNS = [0, 4, 5, 6, 7, 8, 9, 11]
-#: compact headers; the paper's caption spells out "predicted" and the loop-failure rows
+#: compact headers; the paper's caption spells out "predicted"
 SHORT_TEX_HEADERS = ['graph', r'$\beta$', r'$\dim T_+$', r'$\dim T_-$', r'$\dim\mathrm{Fix}$',
                      'predicted', r'$P_{\mathrm{closed}}$', r'$|\Delta P|$']
+
+#: full-table columns kept in the loop-failure table, and their headers there.
+#: beta, p and p_loop are the same in both rows, so the caption gives them.
+LOOP_COLUMNS = [0, 5, 7, 8, 9, 11]
+LOOP_TEX_HEADERS = ['graph', r'$\dim T_{\mathrm{free}}$', r'$\dim\mathrm{Fix}$',
+                    'predicted', r'$P_{\mathrm{loop}}$', r'$|\Delta P|$']
 
 #: display names; the data file's labels carry commas, which a CSV column should not.
 #: The random 3-regular graph was drawn once with a fixed seed and is the
@@ -74,6 +84,14 @@ def beta(s):
 
 def diff(s):
     return '' if s == '' else f'{float(s):.1e}'
+
+
+def power_of_ten(s):
+    """2.9e-12 -> $2.9\\times10^{-12}$, for the LaTeX tables."""
+    if s == '':
+        return ''
+    mantissa, exponent = s.split('e')
+    return rf'${mantissa}\times10^{{{int(exponent)}}}$'
 
 
 def cells(rec):
@@ -112,6 +130,7 @@ def write_tex(path, headers, rows):
 def main(out_dir='out'):
     out_tex = os.path.join(out_dir, 't1.tex')
     out_short = os.path.join(out_dir, 't1_short.tex')
+    out_loop = os.path.join(out_dir, 't1_loop.tex')
     out_csv = os.path.join(out_dir, 't1.csv')
     out_prov = os.path.join(out_dir, 't1.provenance.txt')
 
@@ -126,27 +145,35 @@ def main(out_dir='out'):
         writer.writerow(HEADERS)
         writer.writerows(table)
 
-    tex_table = [[TEX_NAMES.get(rec['graph'], row[0])] + row[1:]
+    tex_table = [[TEX_NAMES.get(rec['graph'], row[0])] + row[1:11]
+                 + [power_of_ten(row[11])] + row[12:]
                  for rec, row in zip(records, table)]
+    is_loop = [rec['dimTfree'] != '' for rec in records]
     write_tex(out_tex, TEX_HEADERS, tex_table)
     write_tex(out_short, SHORT_TEX_HEADERS,
-              [[row[j] for j in SHORT_COLUMNS] for row in tex_table])
+              [[row[j] for j in SHORT_COLUMNS]
+               for row, loop in zip(tex_table, is_loop) if not loop])
+    write_tex(out_loop, LOOP_TEX_HEADERS,
+              [[row[j] for j in LOOP_COLUMNS]
+               for row, loop in zip(tex_table, is_loop) if loop])
 
     p = records[0]['p']
     with open(out_prov, 'w') as fh:
         fh.write('artifact: T1\n')
         fh.write(f'scripts: scripts/run_s1.py (compute), figures/tab_t1.py (render)\n')
         fh.write(f'data file: {SRC}\n')
-        fh.write(f'outputs: {out_tex}, {out_csv}, {out_short}\n')
-        fh.write('short table: columns ' + '; '.join(HEADERS[j] for j in SHORT_COLUMNS)
-                 + ' of the full table\n')
+        fh.write(f'outputs: {out_tex}, {out_csv}, {out_short}, {out_loop}\n')
+        fh.write('short table: regular rows; columns '
+                 + '; '.join(HEADERS[j] for j in SHORT_COLUMNS) + ' of the full table\n')
+        fh.write('loop-failure table: loop-failure rows; columns '
+                 + '; '.join(HEADERS[j] for j in LOOP_COLUMNS) + ' of the full table\n')
         fh.write(f'exact channel: p = {p}, limit after Phi^(2^16)\n')
         fh.write('loop-failure rows: p_loop = '
                  f"{records[-1]['p_loop']}\n")
         fh.write('seeds: none (deterministic); the graph '
                  'random_regular(3, 6, seed=0) is pinned by its edge list\n')
         fh.write(f'commit: {commit()}\n')
-    print('wrote', out_tex, out_short, out_csv, out_prov)
+    print('wrote', out_tex, out_short, out_loop, out_csv, out_prov)
 
 
 if __name__ == '__main__':
