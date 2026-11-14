@@ -1,6 +1,6 @@
 """C14: F5's data hold what F5 claims.  In data/proc/f5.csv the run-averaged P_t
 equals the mean of the 32 p_loop = 0 runs in data/raw/s3/, and the noiseless P_t
-equals that of U_E^t psi0 for the first 300 steps.  In data/proc/f5_lines.csv,
+equals that of U_E^t psi0 across all 6000 steps.  In data/proc/f5_lines.csv,
 P_closed equals the value S2 wrote for the 16x16 torus at beta = 1, P0bar equals
 Section 6.5, and the uniform level is 1/256.
 
@@ -38,7 +38,6 @@ RAW_S3 = os.path.join(_ctx.ROOT, 'data', 'raw', 's3')
 S2_EXACT = os.path.join(_ctx.ROOT, 'data', 'raw', 's2', 'exact_torus_point_b1.npz')
 RUNS = 32
 T = 6000
-HEAD = 300          # steps of the noiseless trace recomputed with the dense matrix
 
 
 def torus16():
@@ -74,12 +73,12 @@ class TestC14F5Data(unittest.TestCase):
         A = torus16()
         U = A.unitary(np.ones(A.E, dtype=bool))
         psi = A.psi0()
-        expected = []
-        for _ in range(HEAD):
+        expected = np.empty(T)
+        for t in range(T):
             psi = U @ psi
-            expected.append(float(np.sum(psi[A.marked_mask] ** 2)))
-        np.testing.assert_allclose(self.column('P_noiseless')[:HEAD], expected,
-                                   rtol=0, atol=1e-12)
+            expected[t] = float(np.sum(psi[A.marked_mask] ** 2))
+        np.testing.assert_allclose(self.column('P_noiseless'), expected,
+                                   rtol=0, atol=1e-11)
 
     def test_reference_lines(self):
         with np.load(S2_EXACT) as f:

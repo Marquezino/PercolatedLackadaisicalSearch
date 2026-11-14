@@ -28,8 +28,9 @@ import unittest
 import numpy as np
 
 import _ctx
-from scripts.run_s3 import block_means
-from src.lqw import tail_mean
+from scripts.run_s3 import block_means, peak_with_error
+from src.attract import loop_closed_form
+from src.lqw import ArcGraph, tail_mean, torus2d
 
 RAW_S3 = os.path.join(_ctx.ROOT, 'data', 'raw', 's3')
 RAW_LONG = os.path.join(_ctx.ROOT, 'data', 'raw', 's3long')
@@ -75,9 +76,26 @@ class TestC15F2Long(unittest.TestCase):
         for p_loop in LONG_T:
             plateaus = [load_long(p_loop, r)[1][-100:].mean() for r in range(RUNS)]
             self.assertAlmostEqual(float(self.rows[p_loop]['plateau']), np.mean(plateaus), delta=1e-12)
+            self.assertAlmostEqual(float(self.rows[p_loop]['plateau_se']),
+                                   np.std(plateaus, ddof=1) / math.sqrt(RUNS), delta=1e-12)
         for p_loop in SHORT:
             plateaus = [tail_mean(load_s3(p_loop, r)) for r in range(RUNS)]
             self.assertAlmostEqual(float(self.rows[p_loop]['plateau']), np.mean(plateaus), delta=1e-12)
+            self.assertAlmostEqual(float(self.rows[p_loop]['plateau_se']),
+                                   np.std(plateaus, ddof=1) / math.sqrt(RUNS), delta=1e-12)
+
+    def test_f2_peaks_and_reference_columns_match_raw_and_closed_form(self):
+        expected_loop = loop_closed_form(ArcGraph(torus2d(16), (8, 8), 4 / 256))['P']
+        for p_loop, row in self.rows.items():
+            if p_loop in LONG_T:
+                heads = np.array([load_long(p_loop, r)[0] for r in range(RUNS)])
+            else:
+                heads = np.array([load_s3(p_loop, r)[:HEAD] for r in range(RUNS)])
+            peak, peak_se = peak_with_error(heads)
+            self.assertAlmostEqual(float(row['peak']), peak, delta=1e-12)
+            self.assertAlmostEqual(float(row['peak_se']), peak_se, delta=1e-12)
+            self.assertAlmostEqual(float(row['exact_loop']), expected_loop, delta=1e-15)
+            self.assertEqual(float(row['uniform']), 1 / 256)
 
     def test_fixed_time_series_is_the_mean_of_the_same_steps_at_every_point(self):
         # the F2 series at fixed time: steps 5401 to 6000 of the S3 runs, every p_loop
