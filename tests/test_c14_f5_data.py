@@ -19,9 +19,14 @@ Where its numbers come from: data/raw/s3/ and data/raw/s2/, written by S3 and
 S2.  The only new literal is the uniform level 1/256.
 """
 import csv
+import importlib.util
 import os
+import tempfile
 import unittest
 
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
 import numpy as np
 
 import _ctx
@@ -84,6 +89,29 @@ class TestC14F5Data(unittest.TestCase):
         self.assertAlmostEqual(self.lines['Pbar0'], noiseless_time_average(torus16()),
                                delta=1e-10)
         self.assertEqual(self.lines['uniform'], 1 / 256)
+
+    def test_legend_clears_the_coherent_peak(self):
+        path = os.path.join(_ctx.ROOT, 'figures', 'fig_f5.py')
+        spec = importlib.util.spec_from_file_location('fig_f5', path)
+        fig_f5 = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(fig_f5)
+        here = os.getcwd()
+        with tempfile.TemporaryDirectory() as tmp:
+            fig_f5.OUT = os.path.join(tmp, 'f5.pdf')
+            fig_f5.OUT_PROV = os.path.join(tmp, 'f5.provenance.txt')
+            os.chdir(_ctx.ROOT)
+            try:
+                fig_f5.main()
+                fig = plt.gcf()
+                ax = fig.axes[0]
+                bbox = ax.get_legend().get_window_extent()
+                for label, y in (('noisy peak', 0.715), ('noiseless peak', 0.975)):
+                    px, py = ax.transData.transform((35, y))
+                    self.assertFalse(bbox.contains(px, py),
+                                     msg=f'F5 legend covers the t = 35 {label}')
+            finally:
+                plt.close('all')
+                os.chdir(here)
 
 
 if __name__ == '__main__':
