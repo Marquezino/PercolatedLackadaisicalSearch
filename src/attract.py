@@ -232,16 +232,20 @@ def attractor_dims(gens, D, tol=1e-7):
     return int(np.sum(np.abs(ep) < tol)), int(np.sum(np.abs(em) < tol))
 
 
+#: Section 6.5 caps the dense Schur decomposition of U_E at the 16x16 torus.
+MAX_NOISELESS_D = 1280
+
+
 def noiseless_time_average(A, cluster_tol=1e-8):
     """The noiseless (p = 0) time average of P_t, without simulating any steps.
 
     Averaged over time, the interference between different eigenvalues of U
     cancels, leaving P_0bar = sum_k ||Pi_w Q_k psi0||^2 with Q_k the projector
     onto the k-th eigenspace.  A : ArcGraph.  cluster_tol : float, how close two
-    eigenvalues must be to count as one degenerate eigenvalue.  Returns a float,
-    and raises RuntimeError if U is not diagonalised by its Schur form or if the
-    eigenspaces found do not resolve the identity.  Section 6.5 caps this at
-    D <= 1280.
+    eigenvalues must be to count as one degenerate eigenvalue.  Returns a float;
+    raises ValueError if A.D > 1280 (Section 6.5), and RuntimeError if U is not
+    diagonalised by its Schur form, if cluster_tol leaves no clean gap on the
+    unit circle, or if the eigenspaces found do not resolve the identity.
 
     The eigenvalues of the orthogonal U lie on the unit circle, so sorting them by
     phase is a sort on a circle: an eigenvalue at -1 has representatives at both
@@ -251,6 +255,11 @@ def noiseless_time_average(A, cluster_tol=1e-8):
     rotated to begin just after the widest gap between circularly consecutive
     eigenvalues; no true cluster can then be cut in two.
     """
+    if A.D > MAX_NOISELESS_D:
+        raise ValueError(
+            f'noiseless_time_average would run a {A.D} x {A.D} Schur '
+            f'decomposition for D = {A.D}; agent-spec.md Section 6.5 caps '
+            f'this at D <= {MAX_NOISELESS_D}.')
     U = A.unitary(np.ones(A.E, dtype=bool))
 
     # Why the Schur form, and not numpy.linalg.eig (spec Section 6.5, amended
@@ -285,6 +294,13 @@ def noiseless_time_average(A, cluster_tol=1e-8):
 
     n = len(lam)
     gaps = np.abs(np.roll(lam, -1) - lam)      # gap k separates lam[k] from lam[k+1 mod n]
+    if n > 1 and float(gaps.max()) < cluster_tol:
+        diam = float(np.abs(lam[:, None] - lam[None, :]).max())
+        if diam >= cluster_tol:
+            raise RuntimeError(
+                f'largest gap between circularly consecutive eigenvalues '
+                f'({gaps.max():.2e}) is below cluster_tol = {cluster_tol:g}: '
+                f'no clean place to cut the unit circle')
     start = (int(np.argmax(gaps)) + 1) % n
     lam, V = np.roll(lam, -start), np.roll(V, -start, axis=1)
 

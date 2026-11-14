@@ -19,7 +19,7 @@ import numpy as np
 SRC = os.path.join('data', 'proc', 'f1.csv')
 OUT = os.path.join('out', 'f1.pdf')
 OUT_PROV = os.path.join('out', 'f1.provenance.txt')
-LABELS = {'torus': '16x16 torus', 'cube': '10-cube'}
+LABELS = {'torus': r'$16\times16$ torus', 'cube': '10-cube'}
 # The two lattices' points nearly coincide, which is the claim; different marker
 # shapes keep the torus points from vanishing under the cube's.
 MARKERS = {'torus': 's', 'cube': 'o'}

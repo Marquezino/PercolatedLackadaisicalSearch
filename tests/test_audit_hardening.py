@@ -15,6 +15,9 @@ Why these checks exist:
      `data/raw/s2/`.
   5. `figures/fig_f1.py` and `figures/fig_f2.py` were not exercised during
      `make test`.
+  6. `noiseless_time_average` guards (`D <= 1280` and clean circular gap),
+     cancellation-free `loop_coin_weights`, F1's `\times` torus label, and T1's
+     dirty-tree provenance tag.
 
 Not Section 7 checks; they carry no C number.
 """
@@ -24,6 +27,7 @@ import math
 import os
 import tempfile
 import unittest
+from unittest import mock
 
 import matplotlib
 matplotlib.use('Agg')
@@ -254,6 +258,42 @@ class TestFigureRenderSmoke(unittest.TestCase):
                 finally:
                     plt.close('all')
                     os.chdir(here)
+
+
+class TestCodeAndBuildHygiene(unittest.TestCase):
+    def test_noiseless_time_average_enforces_section_6_5_cap(self):
+        A_big = ArcGraph(torus2d(17), (0, 0), 4 / 289)
+        self.assertGreater(A_big.D, 1280)
+        with self.assertRaises(ValueError):
+            noiseless_time_average(A_big)
+
+    def test_noiseless_time_average_rejects_ambiguous_circle_cut(self):
+        A = ArcGraph(cycle(4), 0, 2 / 4)
+        with self.assertRaises(RuntimeError):
+            noiseless_time_average(A, cluster_tol=1.5)
+
+    def test_loop_coin_weights_avoids_catastrophic_cancellation(self):
+        A = ArcGraph(cycle(4), 0, 1e17)
+        _, norm2 = A.loop_coin_weights(np.zeros(A.N, dtype=bool))
+        np.testing.assert_array_equal(norm2, A.deg)
+
+    def test_fig_f1_torus_label_and_tab_t1_dirty_provenance(self):
+        f1_path = os.path.join(_ctx.ROOT, 'figures', 'fig_f1.py')
+        f1_spec = importlib.util.spec_from_file_location('fig_f1_check', f1_path)
+        f1_mod = importlib.util.module_from_spec(f1_spec)
+        f1_spec.loader.exec_module(f1_mod)
+        self.assertEqual(f1_mod.LABELS['torus'], r'$16\times16$ torus')
+
+        t1_path = os.path.join(_ctx.ROOT, 'figures', 'tab_t1.py')
+        t1_spec = importlib.util.spec_from_file_location('tab_t1_check', t1_path)
+        t1_mod = importlib.util.module_from_spec(t1_spec)
+        t1_spec.loader.exec_module(t1_mod)
+        fake = mock.Mock(stdout='deadbeef-dirty\n')
+        with mock.patch.object(t1_mod.subprocess, 'run', return_value=fake) as m_run:
+            self.assertEqual(t1_mod.commit(), 'deadbeef-dirty')
+            m_run.assert_called_once_with(
+                ['git', 'describe', '--always', '--dirty', '--abbrev=40'],
+                capture_output=True, text=True)
 
 
 if __name__ == '__main__':

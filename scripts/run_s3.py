@@ -20,7 +20,7 @@ Exact loop-failure limit (Section 6.3): P_loop = (d_w+1)(1 - ||Pi_free psi0||^2)
 
 Usage, from the repository root:
 
-    python3 scripts/run_s3.py              all three parts, in order
+    python3 scripts/run_s3.py              all four parts, in order
     python3 scripts/run_s3.py mc           the 256 Monte Carlo runs (~2 min)
     python3 scripts/run_s3.py long         the 160 long runs of S7 (~50 min on 10 cores)
     python3 scripts/run_s3.py exact        the loop-failure limit

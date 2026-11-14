@@ -156,7 +156,7 @@ class ArcGraph:
         failure").  Returns two arrays of shape (D,) and (N,), for `coin`."""
         w = self.w.copy()
         w[2 * self.E:][~loop_present] = 0.0
-        norm2 = self.norm2 - np.where(loop_present, 0.0, self.ell_v)
+        norm2 = np.where(loop_present, self.norm2, self.deg)
         return w, norm2
 
     def shift(self, psi, intact):

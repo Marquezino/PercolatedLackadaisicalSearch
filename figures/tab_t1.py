@@ -108,8 +108,9 @@ def cells(rec):
 
 def commit():
     try:
-        return subprocess.run(['git', 'rev-parse', 'HEAD'], check=True,
-                              capture_output=True, text=True).stdout.strip()
+        out = subprocess.run(['git', 'describe', '--always', '--dirty', '--abbrev=40'],
+                             capture_output=True, text=True).stdout.strip()
+        return out or 'unknown'
     except (subprocess.CalledProcessError, OSError):
         return 'unknown'
 

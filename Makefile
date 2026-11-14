@@ -54,4 +54,4 @@ data/proc/f5_lines.csv: data/proc/f5.csv
 all: t1 f1 f2 f5
 
 clean:
-	rm -rf out/* __pycache__ src/__pycache__ tests/__pycache__
+	rm -rf out/* __pycache__ src/__pycache__ tests/__pycache__ figures/__pycache__ scripts/__pycache__
