@@ -49,7 +49,7 @@ def main():
     ax.set_ylim(-0.02, 1)
     ax.set_xlabel('step $t$')
     ax.set_ylabel('success probability $P_t$')
-    ax.legend(loc='upper left')
+    ax.legend(loc='upper right')
     os.makedirs('out', exist_ok=True)
     fig.savefig(OUT)
 
