@@ -165,7 +165,12 @@ class TestProcTablesIntegrity(unittest.TestCase):
                 self.assertEqual(int(row['dimTm']), cf['dimTm'])
                 self.assertEqual(int(row['predicted_count']),
                                  cf['dimTp'] ** 2 + cf['dimTm'] ** 2 + 1)
-                self.assertAlmostEqual(float(row['P_closed']), cf['P'], delta=1e-13)
+                p_closed_stored = float(row['P_closed'])
+                self.assertAlmostEqual(p_closed_stored, cf['P'], delta=1e-13)
+                self.assertAlmostEqual(float(row['abs_diff']),
+                                       abs(p_closed_stored - even_stored), delta=1e-16)
+                self.assertAlmostEqual(float(row['abs_diff']),
+                                       abs(cf['P'] - even_stored), delta=1e-13)
                 self.assertAlmostEqual(float(row['t1']), cf['t1'], delta=1e-13)
                 self.assertAlmostEqual(float(row['t2']), cf['t2'], delta=1e-13)
                 self.assertAlmostEqual(float(row['t3']), cf['t3'], delta=1e-13)
@@ -179,11 +184,18 @@ class TestProcTablesIntegrity(unittest.TestCase):
                     self.assertEqual(int(row['fixed_points']), fixed)
                     self.assertAlmostEqual(even_stored, even, delta=1e-12)
                     self.assertAlmostEqual(odd_stored, odd, delta=1e-12)
+                    self.assertAlmostEqual(float(row['abs_diff']),
+                                           abs(cf['P'] - even), delta=1e-12)
             else:
                 lf = loop_closed_form(A)
                 self.assertEqual(int(row['dimTfree']), lf['dimTfree'])
                 self.assertEqual(int(row['predicted_count']), 1 + lf['dimTfree'] ** 2)
-                self.assertAlmostEqual(float(row['P_loop']), lf['P'], delta=1e-13)
+                p_loop_stored = float(row['P_loop'])
+                self.assertAlmostEqual(p_loop_stored, lf['P'], delta=1e-13)
+                self.assertAlmostEqual(float(row['abs_diff']),
+                                       abs(p_loop_stored - even_stored), delta=1e-16)
+                self.assertAlmostEqual(float(row['abs_diff']),
+                                       abs(lf['P'] - even_stored), delta=1e-13)
                 self.assertAlmostEqual(lf['P'], even_stored, delta=1e-10)
                 if A.D <= 30:
                     even, odd = A.exact_limit(A.loop_channel_superop(run_s1.P_EXACT, p_loop))
@@ -191,6 +203,8 @@ class TestProcTablesIntegrity(unittest.TestCase):
                     self.assertEqual(int(row['fixed_points']), fixed)
                     self.assertAlmostEqual(even_stored, even, delta=1e-12)
                     self.assertAlmostEqual(odd_stored, odd, delta=1e-12)
+                    self.assertAlmostEqual(float(row['abs_diff']),
+                                           abs(lf['P'] - even), delta=1e-12)
 
     def test_f1_csv_matches_s2_raw_archives(self):
         f1_path = os.path.join(_ctx.ROOT, 'data', 'proc', 'f1.csv')
