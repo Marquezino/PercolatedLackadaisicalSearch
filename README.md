@@ -53,7 +53,7 @@ git -C pubrepo checkout 21bb4e4d64fea63216df491abd880db822878c83
 make PYTHON=.venv/bin/python3 test
 ```
 
-`make test` runs all unit, data-integrity, and literature checks in `tests/`, and executes all three notebooks in `notebooks/` from a clean kernel (~2 minutes).
+`make test` runs all unit, data-integrity, and literature checks in `tests/`, and executes all four notebooks in `notebooks/` from a clean kernel (~2 minutes).
 
 ## Repository Layout
 
@@ -62,7 +62,7 @@ make PYTHON=.venv/bin/python3 test
 - `figures/` — table and figure rendering scripts (`tab_t1.py`, `fig_f1.py`, `fig_f2.py`, `fig_f5.py`).
 - `data/raw/` — committed `.npz` simulation outputs (`s2/`, `s3/`, `s3long/`).
 - `data/proc/` — processed `.csv` inputs consumed by `figures/`.
-- `notebooks/` — self-contained explainer notebooks (`explainer.ipynb`, `s2_explainer.ipynb`, `s3_explainer.ipynb`).
+- `notebooks/` — self-contained explainer notebooks: start with `primer.ipynb`, then `explainer.ipynb`, `s2_explainer.ipynb`, `s3_explainer.ipynb`.
 - `tests/` — automated verification suite (`C1`–`C15`, table-piece checks, and notebook checks).
 - `verification-code/` — independent prototype scripts used during initial verification.
 
