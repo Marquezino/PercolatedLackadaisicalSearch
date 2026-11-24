@@ -248,6 +248,7 @@ tests/            the Section 7 checks, the notebook checks of Section 15, and t
 notebooks/explainer.ipynb   the readable walk-through of the model, the two engines and
                   the closed form. Hand-written, small instances, not an artifact. Tracked
 notebooks/s2_explainer.ipynb s3_explainer.ipynb   the same for S2 and S3 (Section 15.1). Tracked
+notebooks/primer.ipynb   the first notebook to read (Section 15.2). Tracked
 verification-code/  the session-zero independent implementation and its logs. Tracked, frozen, never edited
 pubrepo/          the published repository, cloned, read-only, used by C4 only. Not tracked
 Makefile          make test; make t1 f1 f2 f5; make all
@@ -332,3 +333,7 @@ Four passages carry the weight in each, because they are where six cold readers 
 4. The coherent window and the coherent peak: the window on a P_t trace, the peak as the maximum of the run-averaged P_t, the bootstrap of Section 6.1 written out in words and by hand, why a maximum is biased upward, and why the bootstrap spread is nearly the same at every p_loop.
 
 `tests/test_notebook.py` executes each notebook from a clean kernel and checks two or three of its numbers against `src/` or `data/` at 1e-3, as for `explainer.ipynb`. These are not Section 7 checks and carry no C numbers.
+
+### 15.2 The primer notebook
+
+`notebooks/primer.ipynb` is the first notebook to read, for a reader who knows coined quantum walks on regular graphs but not lackadaisical walks, broken links or irregular graphs. It covers the lackadaisical walk, why its state space is a direct sum of one block per vertex rather than coin ⊗ position, the observations of the published paper and the trapped state that explains them, and the loop-absent coin as one changed block. Everything said above about the explainer notebooks holds for it. `tests/test_notebook_primer.py` executes it and checks three of its numbers against `src/` at 1e-3.
