@@ -2,8 +2,10 @@
 
 Simulation, exact-channel, and closed-form analysis code and data accompanying:
 
-> **Long-time success probability of lackadaisical quantum-walk search under dynamic broken-link noise**  
-> Franklin de Lima Marquezino, Gabriel Mauricio Oswald Vieira, and Nelson Maculan
+> **Long-time success probability of lackadaisical quantum-walk search under dynamic broken-link noise** (tentative title)  
+> Franklin de Lima Marquezino, Gabriel Mauricio Oswald Vieira, Nelson Maculan, and Tony Newton (in alphabetical order of first name)
+
+The central results of this repository were obtained independently by Franklin de Lima Marquezino, Gabriel Mauricio Oswald Vieira and Nelson Maculan, and by Tony Newton; the four then decided to merge their work into a joint manuscript. The code and data up to commit `87ef156` (14 December 2026) were developed by Marquezino, Vieira and Maculan before the collaboration began; from then on, the repository is open to contributions from all four authors. Tony Newton also developed his own verification software independently, and both codes will be used to cross-check the results of the joint manuscript.
 
 ## Overview
 
